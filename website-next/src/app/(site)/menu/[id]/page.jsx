@@ -3,9 +3,13 @@ import { notFound } from 'next/navigation';
 import Dish from '../../../../views/Dish/Dish';
 import JsonLd from '../../../../components/JsonLd';
 import { foods } from '../../../../server/db/tables.js';
+import { publicDish } from '../../../../server/services/menu.js';
 
 // Asked from the database each time, so a new dish or price shows at once. cache() shares it with the page title.
-const loadDish = cache(async (id) => JSON.parse(JSON.stringify(await foods.findById(id))));
+const loadDish = cache(async (id) => {
+  const dish = await foods.findById(id);
+  return dish && JSON.parse(JSON.stringify(publicDish(dish)));
+});
 
 const findDish = async (params) => (await loadDish((await params).id)) ?? notFound();
 

@@ -1,18 +1,8 @@
 import { messages } from "../db/tables.js";
-
-const MAX_PER_WINDOW = 10;
-const WINDOW_MS = 10 * 60 * 1000;
-const recent = new Map();
+import { createLimiter } from "../utils/rateLimit.js";
 
 /** Slow down anyone sending messages in bulk. */
-function tooMany(ip) {
-    const now = Date.now();
-    for (const [key, entry] of recent) if (entry.resetAt < now) recent.delete(key);
-    const entry = recent.get(ip) || { count: 0, resetAt: now + WINDOW_MS };
-    entry.count += 1;
-    recent.set(ip, entry);
-    return entry.count > MAX_PER_WINDOW;
-}
+const tooMany = createLimiter(10, 10 * 60 * 1000);
 
 const text = (value, max) => String(value ?? "").trim().slice(0, max);
 

@@ -1,9 +1,22 @@
-/** Times guests can reserve a table for. */
-export const TIME_SLOTS = [
-  '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM', '1:00 PM', '1:30 PM',
-  '2:00 PM', '2:30 PM', '5:00 PM', '5:30 PM', '6:00 PM', '6:30 PM',
-  '7:00 PM', '7:30 PM', '8:00 PM', '8:30 PM', '9:00 PM', '9:30 PM',
-];
+import { restaurant } from '../config/restaurant.js';
+
+const toMinutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
+
+const label = (minutes) => {
+  const hour = Math.floor(minutes / 60);
+  return `${hour % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+};
+
+/** Every time from the first to the last booking of each sitting: "11:00 AM", "11:30 AM"... */
+export const bookingSlots = ({ sittings, stepMinutes }) =>
+  sittings.flatMap(([first, last]) => {
+    const slots = [];
+    for (let time = toMinutes(first); time <= toMinutes(last); time += stepMinutes) slots.push(label(time));
+    return slots;
+  });
+
+/** Times guests can reserve a table for. Change them in config/restaurant.js. */
+export const TIME_SLOTS = bookingSlots(restaurant.booking);
 
 /** Today's date in the visitor's timezone, as a date field needs it. */
 export const localToday = () => {

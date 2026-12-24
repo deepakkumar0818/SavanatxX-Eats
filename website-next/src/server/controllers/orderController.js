@@ -1,3 +1,4 @@
+import { query } from "../config/db.js";
 import { OFFERS } from "../config/offers.js";
 import { orders } from "../db/tables.js";
 import { createOrder } from "../services/orders.js";
@@ -78,9 +79,29 @@ const listOrder = async (req, res) => {
 }
 
 
+/** Orders waiting to be started that came in after `since`, the newest order this screen has already shown. */
+const countUnseenOrders = async (req, res) => {
+    try {
+        const since = new Date(String(req.query.since || 0));
+        const { rows } = await query(
+            // Browsers keep whole milliseconds, the database keeps more
+            `select count(*) from coterie.orders
+              where status = 'Food Processing' and date_trunc('milliseconds', date) > $1`,
+            [Number.isNaN(since.getTime()) ? new Date(0) : since]
+        );
+        res.json({ success: true, count: rows[0].count });
+    } catch (error) {
+        console.error("Counting new orders:", error);
+        res.status(500).json({ success: false });
+    }
+};
+
 const updateStatus = async (req, res) => {
   try {
     const { orderId, status } = req.body;
+    if (!['Food Processing', 'Out for delivery', 'Delivered'].includes(status)) {
+      return res.json({ success: false, message: "Invalid status" });
+    }
     
     // Get the order to check payment method
     const order = await orders.findById(orderId);
@@ -109,4 +130,4 @@ const updateStatus = async (req, res) => {
 }
 
 
-export { getOffers, quoteOrder, getMyOrder, placeOrderCOD, userOrder, listOrder, updateStatus };
+export { getOffers, quoteOrder, getMyOrder, placeOrderCOD, userOrder, listOrder, countUnseenOrders, updateStatus };

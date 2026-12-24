@@ -13,6 +13,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { closeDB, withTransaction } from "../config/db.js";
 import { diningTables, foods } from "../db/tables.js";
+import { cleanCategory } from "../../utils/category.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.join(__dirname, "..", "data");
@@ -43,7 +44,7 @@ function normalizeFood(row, i) {
     description: String(row.description),
     price: Number(row.price),
     image: String(row.image),
-    category: String(row.category),
+    category: cleanCategory(row.category),
     status: row.status || "available",
     rating: row.rating != null ? Number(row.rating) : 4.2,
     reviews: row.reviews != null ? Number(row.reviews) : 0,

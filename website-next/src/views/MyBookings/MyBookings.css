@@ -55,24 +55,6 @@
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
-/* Logged In User Info */
-.my-bookings-page .logged-in-info {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-}
-
-.my-bookings-page .user-info-box {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 16px 24px;
-    background: linear-gradient(135deg, #f8f9fa 0%, #fff8f1 100%);
-    border-radius: 12px;
-    border: 1px solid #f0f0f0;
-}
-
 .my-bookings-page .user-avatar {
     width: 50px;
     height: 50px;
@@ -100,27 +82,6 @@
 .my-bookings-page .user-email {
     font-size: 14px;
     color: #888;
-}
-
-.my-bookings-page .auto-load-note {
-    font-size: 13px;
-    color: #4caf50;
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.my-bookings-page .auto-load-note::before {
-    content: '✓';
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    background: #e8f5e9;
-    border-radius: 50%;
-    font-size: 11px;
 }
 
 .my-bookings-page .search-form {
@@ -1051,10 +1012,12 @@
 
     .my-bookings-page .search-inputs {
         flex-direction: column;
+        align-items: stretch;
     }
 
     .my-bookings-page .or-divider {
         padding: 0;
+        text-align: center;
     }
 
     .my-bookings-page .booking-stats {

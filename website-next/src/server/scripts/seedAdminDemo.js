@@ -44,7 +44,7 @@ const TEMPLATES = {
     ["Paneer Kathi", "Mint chutney, onion.", 179],
     ["Corn Cheese Roll", "Sweet corn, mild spice.", 169],
   ],
-  Deserts: [
+  Desserts: [
     ["Chocolate Lava", "Molten center, rich cocoa.", 159],
     ["Mango Cheesecake", "Biscuit base, mango coulis.", 189],
     ["Gulab Jamun (2)", "Rose syrup.", 99],
@@ -80,7 +80,7 @@ const TEMPLATES = {
 const DEMO_DETAILS = {
   Salad: { spice: "none", prepMins: 8, allergens: ["Dairy"] },
   Rolls: { spice: "medium", prepMins: 12, allergens: ["Gluten"] },
-  Deserts: { spice: "none", prepMins: 6, allergens: ["Dairy", "Gluten"] },
+  Desserts: { spice: "none", prepMins: 6, allergens: ["Dairy", "Gluten"] },
   Sandwich: { spice: "mild", prepMins: 10, allergens: ["Gluten", "Dairy"] },
   Cake: { spice: "none", prepMins: 5, allergens: ["Gluten", "Dairy", "Eggs"] },
   "Pure Veg": { spice: "medium", prepMins: 20, allergens: ["Dairy"] },

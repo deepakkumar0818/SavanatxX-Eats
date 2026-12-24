@@ -177,12 +177,9 @@ const BookTable = ({ date = '', time = '', guests = '2' }) => {
   // Handle Razorpay Payment
   const handlePayment = async (bookingIdParam) => {
     try {
-      const amount = getPreOrderTotal();
-      
       // Create Razorpay order
       const orderResponse = await axios.post(`${url}/api/booking/payment/create`, {
-        bookingId: bookingIdParam,
-        amount: amount
+        bookingId: bookingIdParam
       });
 
       if (!orderResponse.data.success) {
@@ -206,8 +203,7 @@ const BookTable = ({ date = '', time = '', guests = '2' }) => {
             const verifyResponse = await axios.post(`${url}/api/booking/payment/verify`, {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-              bookingId: bookingIdParam
+              razorpay_signature: response.razorpay_signature
             });
 
             if (verifyResponse.data.success) {

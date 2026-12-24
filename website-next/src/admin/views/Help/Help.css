@@ -1,0 +1,6 @@
+.help-page { max-width: 760px; }
+.help-page h1 { margin-bottom: 20px; font-size: 28px; color: var(--dark); }
+.help-page section { margin-bottom: 16px; padding: 22px 24px; border-radius: var(--border-radius); background: #fff; box-shadow: var(--shadow-sm); }
+.help-page h2 { margin-bottom: 10px; font-size: 18px; color: var(--dark); }
+.help-page ul { display: grid; gap: 8px; margin-bottom: 14px; padding-left: 20px; line-height: 1.5; color: var(--gray-700); }
+.help-page a { font-weight: 600; color: var(--primary); text-decoration: underline; }

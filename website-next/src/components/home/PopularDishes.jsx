@@ -43,11 +43,11 @@ const PopularDishes = () => {
   return (
     <section className='section bleed h-popular' aria-labelledby='popular-title'>
       <div className='wrap'>
-        <SectionTop id='popular-title' title='Popular Dishes' text='Not sure where to begin? Start with these.'>
+        <SectionTop id='popular-title' title='From Our Menu' text='Not sure where to begin? Start with these.'>
           <Link href='/menu' className='text-link'>View All <Icon name='arrow' size={18} /></Link>
         </SectionTop>
         <div className='h-filters' role='group' aria-label='Filter dishes'>
-          {Object.keys(FILTERS).map((name) => (
+          {Object.keys(FILTERS).filter((name) => name === filter || food_list.some(FILTERS[name])).map((name) => (
             <button key={name} type='button' aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>
           ))}
         </div>

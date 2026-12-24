@@ -5,11 +5,13 @@ import './List.css'
 import { toast } from "react-toastify";
 import axios from 'axios'
 import DishFields, { emptyDetails } from '../../components/DishFields/DishFields'
+import { photoProblem } from '../../photo'
+import { DISH_CATEGORIES, categoryLabel, cleanCategory, isSameCategory, uniqueCategories } from '../../../utils/category'
 
-const List = ({url}) => {
+const List = ({ url, search = '' }) => {
   const [list, setList] = useState([])
   const [loading, setLoading] = useState(true)
-  const [searchTerm, setSearchTerm] = useState('')
+  const [searchTerm, setSearchTerm] = useState(search)
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [selectedStatus, setSelectedStatus] = useState('All')
 
@@ -30,6 +32,7 @@ const List = ({url}) => {
 
   const [editing, setEditing] = useState(null)
   const [editError, setEditError] = useState('')
+  const [saving, setSaving] = useState(false)
   const editDialog = useRef(null)
 
   const openEdit = (item) => {
@@ -38,7 +41,12 @@ const List = ({url}) => {
       ...emptyDetails,
       id: item._id,
       name: item.name,
+      description: item.description,
+      category: cleanCategory(item.category),
+      image: item.image,
+      photo: null,
       price: item.price,
+      isVeg: item.isVeg,
       spice: item.spice || '',
       allergens: item.allergens || [],
       prepMins: item.prepMins ?? 15,
@@ -51,8 +59,12 @@ const List = ({url}) => {
   const saveEdit = async (e) => {
     e.preventDefault()
     // Stock may have changed through orders while this form was open, so only send it if edited
-    const { savedStock, stock, ...dish } = editing
-    const body = String(stock) === String(savedStock) ? dish : { ...dish, stock }
+    const { savedStock, stock, image, photo, ...dish } = editing
+    const body = new FormData()
+    for (const [field, value] of Object.entries(dish)) body.append(field, value)
+    if (String(stock) !== String(savedStock)) body.append('stock', stock)
+    if (photo) body.append('image', photo)
+    setSaving(true)
     try {
       const response = await axios.post(`${url}/api/food/update`, body)
       if (!response.data.success) return setEditError(response.data.message)
@@ -61,7 +73,18 @@ const List = ({url}) => {
       fetchList()
     } catch (error) {
       setEditError('Not saved. Check the connection.')
+    } finally {
+      setSaving(false)
     }
+  }
+
+  const choosePhoto = (e) => {
+    const photo = e.target.files[0]
+    if (!photo) return
+    const problem = photoProblem(photo)
+    setEditError(problem)
+    if (problem) e.target.value = ''
+    else setEditing({ ...editing, photo, image: URL.createObjectURL(photo) })
   }
 
   const deleteFood = async (id, name) => {
@@ -99,7 +122,7 @@ const List = ({url}) => {
   }, [])
 
   // Get unique categories
-  const categories = ['All', ...new Set(list.map(item => item.category))]
+  const categories = ['All', ...uniqueCategories(list)]
 
   // Status options
   const statusOptions = [
@@ -119,7 +142,7 @@ const List = ({url}) => {
   // Filter items
   const filteredList = list.filter(item => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory
+    const matchesCategory = selectedCategory === 'All' || isSameCategory(item.category, selectedCategory)
     const itemStatus = item.status || 'available'
     const matchesStatus = selectedStatus === 'All' || itemStatus === selectedStatus
     return matchesSearch && matchesCategory && matchesStatus
@@ -216,7 +239,7 @@ const List = ({url}) => {
                 className={`filter-btn ${selectedCategory === cat ? 'active' : ''}`}
                 onClick={() => setSelectedCategory(cat)}
               >
-                {cat}
+                {categoryLabel(cat)}
               </button>
             ))}
           </div>
@@ -259,7 +282,7 @@ const List = ({url}) => {
               <div key={index} className={`item-card ${itemStatus !== 'available' ? 'inactive' : ''}`}>
                 <div className="item-image">
                   <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
-                  <span className="item-category">{item.category}</span>
+                  <span className="item-category">{categoryLabel(item.category)}</span>
                   <span className={`item-status-badge ${itemStatus}`}>
                     {itemStatus === 'available' && '✓ Available'}
                     {itemStatus === 'unavailable' && '✗ Unavailable'}
@@ -334,6 +357,20 @@ const List = ({url}) => {
             <label>Name
               <input value={editing.name} required onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             </label>
+            <label>Description
+              <textarea rows="3" value={editing.description} required onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
+            </label>
+            <div className="edit-photo">
+              <img src={editing.image} alt="" />
+              <label>Change photo (up to 4 MB)
+                <input type="file" accept="image/*" onChange={choosePhoto} />
+              </label>
+            </div>
+            <label>Category
+              <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
+                {[...new Set([...DISH_CATEGORIES, editing.category])].map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </label>
             <label>Price (₹)
               <input type="number" min="0" step="any" value={editing.price} required onChange={(e) => setEditing({ ...editing, price: e.target.value })} />
             </label>
@@ -341,7 +378,7 @@ const List = ({url}) => {
             {editError && <p className="edit-error" role="alert">{editError}</p>}
             <div className="edit-actions">
               <button type="button" className="btn btn-secondary" onClick={() => editDialog.current.close()}>Close</button>
-              <button className="btn btn-primary">Save</button>
+              <button className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
             </div>
           </form>
         )}

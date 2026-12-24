@@ -11,6 +11,6 @@ foodRouter.get("/list", listFood);
 foodRouter.get("/available", listAvailableFood); // For user frontend - only available items
 foodRouter.post("/remove", adminAuth, removeFood);
 foodRouter.post("/status", adminAuth, updateFoodStatus); // Update item status
-foodRouter.post("/update", adminAuth, updateFoodDetails);
+foodRouter.post("/update", adminAuth, upload.single("image"), updateFoodDetails);
 
 export default foodRouter;

@@ -6,8 +6,10 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { useEffect } from "react";
 import { assets } from "../../assets/assets";
+import FoundOne from "../../components/FoundOne";
+import { markOrdersSeen } from "../../seenOrders";
 
-const Orders = ({ url }) => {
+const Orders = ({ url, find }) => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -21,6 +23,7 @@ const Orders = ({ url }) => {
           new Date(b.date) - new Date(a.date)
         );
         setOrders(sortedOrders);
+        if (sortedOrders.length) markOrdersSeen(sortedOrders[0].date);
       } else {
         toast.error(response.data.message);
       }
@@ -75,6 +78,8 @@ const Orders = ({ url }) => {
     }
   };
 
+  const shown = find ? orders.filter((order) => order._id === find) : orders;
+
   return (
     <div className="orders-page">
       <div className="orders-header">
@@ -107,18 +112,20 @@ const Orders = ({ url }) => {
         </div>
       </div>
 
+      {find && <FoundOne href="/admin/orders" />}
+
       {loading ? (
         <div className="loading-state">
           <div className="spinner"></div>
           <p>Loading orders...</p>
         </div>
-      ) : orders.length === 0 ? (
+      ) : shown.length === 0 ? (
         <div className="empty-state">
-          <p>No orders yet</p>
+          <p>{find ? 'Order not found' : 'No orders yet'}</p>
         </div>
       ) : (
         <div className="orders-list">
-          {orders.map((order, index) => (
+          {shown.map((order, index) => (
             <div key={index} className="order-card">
                 <div className="order-card-header">
                 <div className="order-id">

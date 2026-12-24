@@ -16,6 +16,8 @@ connectCloudinary();
 
 /** Every /api address. Next.js passes the requests on from pages/api/[...path].js. */
 const app = express();
+// Vercel passes the visitor's address on in a header that visitors cannot fake
+if (process.env.VERCEL) app.set("trust proxy", true);
 // Webhook signatures are computed over the exact bytes received
 app.use(express.json({ verify: (req, _res, buf) => { req.rawBody = buf; } }));
 

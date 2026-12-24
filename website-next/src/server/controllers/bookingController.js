@@ -1,6 +1,11 @@
+import { query, withTransaction } from "../config/db.js";
 import { between, not, oneOf } from "../db/defineTable.js";
 import { bookings, diningTables } from "../db/tables.js";
-import { wholeDay } from "../utils/time.js";
+import { priceOrder } from "../services/pricing.js";
+import { UserError } from "../utils/UserError.js";
+import { createLimiter } from "../utils/rateLimit.js";
+import { localDateKey, wholeDay } from "../utils/time.js";
+import { TIME_SLOTS } from "../../utils/timeSlots.js";
 
 const ACTIVE = oneOf(['Pending', 'Confirmed']);
 
@@ -13,70 +18,80 @@ async function releaseTable(booking) {
     if (others === 0) await diningTables.updateById(booking.tableId, { status: 'available' });
 }
 
+const text = (value, max) => String(value ?? "").trim().slice(0, max);
+
+/** The guest's own details, checked. */
+function readBooking(body) {
+    const details = {
+        name: text(body.name, 100),
+        email: text(body.email, 150),
+        phone: text(body.phone, 30),
+        time: text(body.time, 20),
+        guests: text(body.guests, 5),
+        occasion: text(body.occasion, 100),
+        specialRequests: text(body.specialRequests, 1000)
+    };
+    const date = text(body.date, 10);
+    if (!details.name || !details.email || !details.phone || !date || !details.time || !details.guests) {
+        throw new UserError("Please fill all required fields");
+    }
+    if (!/^\S+@\S+\.\S+$/.test(details.email)) throw new UserError("Please check the email address.");
+    if (details.phone.replace(/\D/g, "").length < 10) throw new UserError("Please check the phone number.");
+    const day = new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? date : NaN);
+    // 31 February would quietly become 3 March
+    if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== date || date < localDateKey()) {
+        throw new UserError("Please choose a date from today on.");
+    }
+    if (!TIME_SLOTS.includes(details.time)) throw new UserError("Please choose one of the booking times.");
+    if (!/^([1-9]|10|10\+)$/.test(details.guests)) throw new UserError("Please check the number of guests.");
+    return { ...details, date: day };
+}
+
 // Create a new booking
 const createBooking = async (req, res) => {
     try {
-        const { name, email, phone, date, time, guests, occasion, specialRequests, preOrderedItems, preOrderTotal, tableId, tableNumber, tableName } = req.body;
+        const details = readBooking(req.body);
+        const { tableId, preOrderedItems } = req.body;
+        const hasPreOrder = Array.isArray(preOrderedItems) && preOrderedItems.length > 0;
+        // Prices always come from the menu, never from the browser
+        const preOrder = hasPreOrder ? await priceOrder({ items: preOrderedItems }) : null;
 
-        // Validate required fields
-        if (!name || !email || !phone || !date || !time || !guests) {
-            return res.json({ success: false, message: "Please fill all required fields" });
-        }
-
-        // Check if table is already booked for this date/time
-        if (tableId) {
-            if (!(await diningTables.findById(tableId))) {
-                return res.json({ success: false, message: "This table is no longer available" });
+        const booking = await withTransaction(async () => {
+            let table = null;
+            if (tableId) {
+                // Holds the table, so two guests booking it at the same moment take turns
+                await query("select id from coterie.dining_tables where id = $1 for update", [String(tableId)]);
+                table = await diningTables.findOne({ _id: String(tableId), isActive: true });
+                if (!table) throw new UserError("This table is no longer available");
+                const taken = await bookings.findOne({
+                    tableId: table._id, date: between(...wholeDay(details.date)), time: details.time, status: ACTIVE
+                });
+                if (taken) throw new UserError("This table is already booked for the selected date and time");
+                await diningTables.updateById(table._id, { status: "reserved" });
             }
-            const existingBooking = await bookings.findOne({
-                tableId: String(tableId), date: between(...wholeDay(date)), time: String(time), status: ACTIVE
+            return bookings.create({
+                ...details,
+                tableId: table?._id ?? null,
+                tableNumber: table?.tableNumber ?? "",
+                tableName: table?.tableName ?? "",
+                status: "Pending",
+                preOrderedItems: preOrder?.lines ?? [],
+                preOrderTotal: preOrder?.subtotal ?? 0,
+                hasPreOrder
             });
-
-            if (existingBooking) {
-                return res.json({ success: false, message: "This table is already booked for the selected date and time" });
-            }
-        }
-
-        // Check if there are pre-ordered items
-        const hasPreOrder = preOrderedItems && preOrderedItems.length > 0;
-
-        // Create new booking
-        const newBooking = await bookings.create({
-            name,
-            email,
-            phone,
-            date: new Date(date),
-            time,
-            guests,
-            tableId: tableId || null,
-            tableNumber: tableNumber || '',
-            tableName: tableName || '',
-            occasion: occasion || '',
-            specialRequests: specialRequests || '',
-            status: 'Pending',
-            preOrderedItems: preOrderedItems || [],
-            preOrderTotal: preOrderTotal || 0,
-            hasPreOrder: hasPreOrder
         });
 
-        // Update table status to reserved if table was selected
-        if (tableId) {
-            await diningTables.updateById(tableId, { status: 'reserved' });
-            console.log(`Table ${tableNumber} marked as reserved`);
-        }
-
-        console.log("New booking created:", newBooking._id, tableNumber ? `Table: ${tableNumber}` : '', hasPreOrder ? `with ${preOrderedItems.length} pre-ordered items` : '');
-
-        res.json({ 
-            success: true, 
-            message: hasPreOrder ? "Table booked with food pre-order!" : "Table booked successfully!", 
-            bookingId: newBooking._id,
-            hasPreOrder: hasPreOrder,
-            tableNumber: tableNumber
+        res.json({
+            success: true,
+            message: hasPreOrder ? "Table booked with food pre-order!" : "Table booked successfully!",
+            bookingId: booking._id,
+            hasPreOrder,
+            tableNumber: booking.tableNumber
         });
     } catch (error) {
+        if (error instanceof UserError) return res.json({ success: false, message: error.message });
         console.error("Error creating booking:", error);
-        res.json({ success: false, message: error.message });
+        res.json({ success: false, message: "Could not book the table. Please try again." });
     }
 };
 
@@ -146,76 +161,41 @@ const deleteBooking = async (req, res) => {
     }
 };
 
-// Get booking by ID
-const getBooking = async (req, res) => {
-    try {
-        const { bookingId } = req.params;
-        const booking = await bookings.findById(bookingId);
-
-        if (!booking) {
-            return res.json({ success: false, message: "Booking not found" });
-        }
-
-        res.json({ success: true, data: booking });
-    } catch (error) {
-        console.error("Error fetching booking:", error);
-        res.json({ success: false, message: error.message });
+/** Email and phone must both belong to the booking, so knowing only one of them shows nothing. */
+async function findGuestBookings({ email, phone }) {
+    const digits = String(phone ?? "").replace(/\D/g, "").slice(-10);
+    if (!String(email ?? "").trim() || digits.length < 10) {
+        throw new UserError("Please enter the email and the phone number you booked with.");
     }
-};
+    const { rows } = await query(
+        `select id from coterie.bookings
+          where lower(email) = lower($1) and right(regexp_replace(phone, '\\D', '', 'g'), 10) = $2`,
+        [String(email).trim(), digits]
+    );
+    return rows.length ? bookings.find({ _id: oneOf(rows.map(({ id }) => id)) }, { orderBy: "created_at desc" }) : [];
+}
 
-// Get bookings by date (for checking availability)
-const getBookingsByDate = async (req, res) => {
-    try {
-        const { date } = req.query;
-        
-        if (!date) {
-            return res.json({ success: false, message: "Date is required" });
-        }
+const tooMany = createLimiter(30, 10 * 60 * 1000);
 
-        const sameDay = await bookings.find({ date: between(...wholeDay(date)), status: not('Cancelled') });
-        res.json({ success: true, data: sameDay });
-    } catch (error) {
-        console.error("Error fetching bookings by date:", error);
-        res.json({ success: false, message: error.message });
-    }
-};
-
-// Get user's bookings by email or phone
+// Get a guest's own bookings
 const getUserBookings = async (req, res) => {
     try {
-        const { email, phone } = req.body;
-        
-        if (!email && !phone) {
-            return res.json({ success: false, message: "Email or phone is required" });
-        }
-
-        // Search by email OR phone
-        const byEmail = email ? await bookings.find({ email: String(email) }) : [];
-        const byPhone = phone ? await bookings.find({ phone: String(phone) }) : [];
-        const found = [...new Map([...byEmail, ...byPhone].map((b) => [b._id, b])).values()];
-        found.sort((a, b) => b.createdAt - a.createdAt);
-        res.json({ success: true, data: found });
+        if (tooMany(req.ip)) throw new UserError("Too many tries. Please wait 10 minutes or call us.");
+        res.json({ success: true, data: await findGuestBookings(req.body) });
     } catch (error) {
+        if (error instanceof UserError) return res.json({ success: false, message: error.message });
         console.error("Error fetching user bookings:", error);
-        res.json({ success: false, message: error.message });
+        res.json({ success: false, message: "Could not load your bookings. Please try again." });
     }
 };
 
 // Cancel booking by user
 const cancelUserBooking = async (req, res) => {
     try {
-        const { bookingId, email } = req.body;
-
-        if (!bookingId || !email) {
-            return res.json({ success: false, message: "Booking ID and email are required" });
-        }
-
-        // Find booking and verify it belongs to the user
-        const booking = await bookings.findOne({ _id: String(bookingId), email: String(email) });
-
-        if (!booking) {
-            return res.json({ success: false, message: "Booking not found or unauthorized" });
-        }
+        if (tooMany(req.ip)) throw new UserError("Too many tries. Please wait 10 minutes or call us.");
+        const bookingId = String(req.body.bookingId ?? "");
+        const booking = (await findGuestBookings(req.body)).find(({ _id }) => _id === bookingId);
+        if (!booking) throw new UserError("Booking not found");
 
         // Only allow cancellation of pending or confirmed bookings
         if (booking.status === 'Completed' || booking.status === 'Cancelled') {
@@ -228,10 +208,11 @@ const cancelUserBooking = async (req, res) => {
         console.log("Booking cancelled by user:", bookingId);
         res.json({ success: true, message: "Booking cancelled successfully" });
     } catch (error) {
+        if (error instanceof UserError) return res.json({ success: false, message: error.message });
         console.error("Error cancelling booking:", error);
-        res.json({ success: false, message: error.message });
+        res.json({ success: false, message: "Could not cancel the booking. Please try again." });
     }
 };
 
-export { createBooking, listBookings, updateBookingStatus, deleteBooking, getBooking, getBookingsByDate, getUserBookings, cancelUserBooking };
+export { createBooking, listBookings, updateBookingStatus, deleteBooking, getUserBookings, cancelUserBooking };
 

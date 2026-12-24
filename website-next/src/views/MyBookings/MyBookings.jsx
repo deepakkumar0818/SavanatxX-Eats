@@ -11,6 +11,7 @@ const MyBookings = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [error, setError] = useState('');
   const [searchData, setSearchData] = useState({
     email: '',
     phone: ''
@@ -19,9 +20,8 @@ const MyBookings = () => {
 
   // Fetch bookings
   const fetchBookings = async (email, phone) => {
-    if (!email && !phone) return;
-    
     setLoading(true);
+    setError('');
     try {
       const response = await axios.post(`${url}/api/booking/user-bookings`, { email, phone });
       if (response.data.success) {
@@ -29,28 +29,23 @@ const MyBookings = () => {
         // Save search for convenience
         localStorage.setItem('bookingEmail', email);
         localStorage.setItem('bookingPhone', phone);
+        setSearched(true);
+      } else {
+        setError(response.data.message);
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
+      setError('We could not load your bookings. Please check your connection.');
     }
     setLoading(false);
-    setSearched(true);
   };
 
-  // Auto-load bookings when user info is available
+  // Load again what this browser looked up last time; a signed-in guest gets their email filled in
   useEffect(() => {
-    if (userInfo && userInfo.email) {
-      setSearchData(prev => ({ ...prev, email: userInfo.email }));
-      fetchBookings(userInfo.email, '');
-    } else {
-      // Fallback to saved search
-      const savedEmail = localStorage.getItem('bookingEmail');
-      const savedPhone = localStorage.getItem('bookingPhone');
-      if (savedEmail || savedPhone) {
-        setSearchData({ email: savedEmail || '', phone: savedPhone || '' });
-        fetchBookings(savedEmail, savedPhone);
-      }
-    }
+    const email = userInfo?.email || localStorage.getItem('bookingEmail') || '';
+    const phone = localStorage.getItem('bookingPhone') || '';
+    setSearchData({ email, phone });
+    if (email && phone) fetchBookings(email, phone);
   }, [userInfo]);
 
   // Handle search submit
@@ -66,7 +61,8 @@ const MyBookings = () => {
     try {
       const response = await axios.post(`${url}/api/booking/cancel`, {
         bookingId,
-        email: searchData.email
+        email: searchData.email,
+        phone: searchData.phone
       });
       
       if (response.data.success) {
@@ -137,43 +133,33 @@ const MyBookings = () => {
 
       {/* Search Section */}
       <div className="search-section">
-        {userInfo ? (
-          <div className="logged-in-info">
-            <div className="user-info-box">
-              <div className="user-avatar">
-                {userInfo.name?.charAt(0).toUpperCase()}
-              </div>
-              <div className="user-details">
-                <span className="user-name">{userInfo.name}</span>
-                <span className="user-email">{userInfo.email}</span>
-              </div>
-            </div>
-            <p className="auto-load-note">Showing bookings for your account</p>
-          </div>
-        ) : (
           <form onSubmit={handleSearch} className="search-form">
             <div className="search-inputs">
               <div className="input-group">
                 <label>Email Address</label>
                 <input
                   type="email"
-                  placeholder="Enter your email"
+                  placeholder="Email you booked with"
+                  aria-label="Email address"
+                  required
                   value={searchData.email}
                   onChange={(e) => setSearchData(prev => ({ ...prev, email: e.target.value }))}
                 />
               </div>
-              <span className="or-divider">OR</span>
+              <span className="or-divider">AND</span>
               <div className="input-group">
                 <label>Phone Number</label>
                 <input
                   type="tel"
-                  placeholder="Enter your phone"
+                  placeholder="Phone number you booked with"
+                  aria-label="Phone number"
+                  required
                   value={searchData.phone}
                   onChange={(e) => setSearchData(prev => ({ ...prev, phone: e.target.value }))}
                 />
               </div>
             </div>
-            <button type="submit" className="search-btn" disabled={!searchData.email && !searchData.phone}>
+            <button type="submit" className="search-btn" disabled={!searchData.email || !searchData.phone}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="11" cy="11" r="8"/>
                 <path d="M21 21l-4.35-4.35"/>
@@ -181,8 +167,9 @@ const MyBookings = () => {
               Find My Bookings
             </button>
           </form>
-        )}
       </div>
+
+      {error && !loading && <p role="alert" style={{ textAlign: 'center' }}>{error}</p>}
 
       {/* Loading State */}
       {loading && (

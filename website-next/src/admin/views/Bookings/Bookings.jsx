@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react';
 import './Bookings.css';
 import axios from 'axios';
 import { toast } from 'react-toastify';
+import FoundOne from '../../components/FoundOne';
 
-const Bookings = ({ url }) => {
+const Bookings = ({ url, find }) => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
@@ -100,6 +101,7 @@ const Bookings = ({ url }) => {
 
   // Filter bookings
   const filteredBookings = bookings.filter(booking => {
+    if (find) return booking._id === find;
     if (filter === 'all') return true;
     return booking.status === filter;
   });
@@ -167,7 +169,7 @@ const Bookings = ({ url }) => {
       </div>
 
       {/* Filter Tabs */}
-      <div className="filter-tabs">
+      {find ? <FoundOne href="/admin/bookings" /> : <div className="filter-tabs">
         <button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>
           All
         </button>
@@ -183,7 +185,7 @@ const Bookings = ({ url }) => {
         <button className={filter === 'Cancelled' ? 'active' : ''} onClick={() => setFilter('Cancelled')}>
           Cancelled
         </button>
-      </div>
+      </div>}
 
       {/* Bookings List */}
       {loading ? (

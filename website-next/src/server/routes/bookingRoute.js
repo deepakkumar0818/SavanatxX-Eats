@@ -4,8 +4,6 @@ import {
     listBookings, 
     updateBookingStatus, 
     deleteBooking, 
-    getBooking,
-    getBookingsByDate,
     getUserBookings,
     cancelUserBooking
 } from "../controllers/bookingController.js";
@@ -31,7 +29,7 @@ bookingRouter.post("/status", adminAuth, updateBookingStatus);
 // Delete a booking (admin)
 bookingRouter.post("/delete", adminAuth, deleteBooking);
 
-// Get user's bookings by email/phone
+// A guest's own bookings, by email and phone together
 bookingRouter.post("/user-bookings", getUserBookings);
 
 // Cancel booking by user
@@ -41,12 +39,6 @@ bookingRouter.post("/cancel", cancelUserBooking);
 bookingRouter.get("/payment/key", getRazorpayKey);
 bookingRouter.post("/payment/create", createPreOrderPayment);
 bookingRouter.post("/payment/verify", verifyPreOrderPayment);
-
-// Get bookings by date (for availability check)
-bookingRouter.get("/check/availability", getBookingsByDate);
-
-// Get single booking by ID (keep at end due to param)
-bookingRouter.get("/:bookingId", getBooking);
 
 export default bookingRouter;
 

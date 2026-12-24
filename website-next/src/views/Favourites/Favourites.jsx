@@ -196,9 +196,7 @@ const Favourites = () => {
                   <p className="fav-item-description">{item.description}</p>
                   <div className="fav-item-meta">
                     <span className="fav-item-price">₹{item.price}</span>
-                    <span className="fav-item-rating">
-                      ⭐ {item.rating || 4.0}
-                    </span>
+                    {item.rating > 0 && <span className="fav-item-rating">⭐ {item.rating}</span>}
                     <span className="fav-item-time">
                       🕐 {item.deliveryTime || '25-30 min'}
                     </span>
@@ -280,7 +278,7 @@ const Favourites = () => {
                     </div>
                     <p className="qo-item-price">₹{selectedItem.price}</p>
                     <div className="qo-item-rating">
-                      ⭐ {selectedItem.rating || 4.0} • {selectedItem.deliveryTime || '25-30 min'}
+                      {selectedItem.rating > 0 && `⭐ ${selectedItem.rating} • `}{selectedItem.deliveryTime || '25-30 min'}
                     </div>
                   </div>
                 </div>

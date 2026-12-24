@@ -26,7 +26,7 @@
 .h-status.open::before { background: #6fcf7c; }
 
 /* Numbers card, half over the hero */
-.h-stats { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(6, 1fr); margin-top: -62px; padding: 26px 8px; border-radius: 24px; background: #fff; box-shadow: 0 20px 50px rgba(43, 16, 14, .16); }
+.h-stats { position: relative; z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: -62px; padding: 26px 8px; border-radius: 24px; background: #fff; box-shadow: 0 20px 50px rgba(43, 16, 14, .16); }
 .h-stats > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 10px; text-align: center; }
 .h-stats > div + div { border-left: 1px solid var(--line); }
 .h-stats svg { color: var(--maroon); }
@@ -187,7 +187,7 @@
 .h-phone b { padding: 11px; border-radius: 999px; background: var(--maroon); color: #fff; font-size: 14px; text-align: center; }
 
 @media (max-width: 1100px) {
-  .h-stats { grid-template-columns: repeat(3, 1fr); gap: 24px 0; }
+  .h-stats { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); gap: 24px 0; }
   .h-stats > div:nth-child(4) { border-left: 0; }
   .h-dishes { grid-template-columns: repeat(3, 1fr); }
   .h-posts { grid-template-columns: repeat(2, 1fr); }
@@ -227,6 +227,7 @@
   .h-stats { grid-template-columns: 1fr 1fr; }
   .h-stats > div:nth-child(4) { border-left: 1px solid var(--line); }
   .h-stats > div:nth-child(odd) { border-left: 0; }
+  .h-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .h-stats dd { font-size: 19px; }
   .h-search { padding-left: 16px; }
   .h-search button { padding-inline: 18px; }

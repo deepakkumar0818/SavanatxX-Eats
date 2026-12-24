@@ -1,97 +1,52 @@
-import crypto from "crypto";
 import { bookings } from "../db/tables.js";
-import { getRazorpay } from "../utils/razorpay.js";
+import { settlePreOrder } from "../services/payments.js";
+import { UserError } from "../utils/UserError.js";
+import { getRazorpay, isSignedPayment } from "../utils/razorpay.js";
 
 // Create Razorpay order for pre-order payment
 const createPreOrderPayment = async (req, res) => {
     try {
-        const { bookingId, amount } = req.body;
-
-        if (!bookingId || !amount) {
-            return res.json({ success: false, message: "Booking ID and amount are required" });
+        let booking = await bookings.findById(req.body.bookingId);
+        if (!booking || !booking.hasPreOrder || !(booking.preOrderTotal > 0) || booking.status === "Cancelled") {
+            throw new UserError("There is nothing to pay for this booking.");
         }
+        if (booking.preOrderPayment) throw new UserError("This booking is already paid.");
 
-        // Verify booking exists
-        const booking = await bookings.findById(bookingId);
-        if (!booking) {
-            return res.json({ success: false, message: "Booking not found" });
+        // The amount is the total saved with the booking. Trying again uses the same Razorpay order.
+        const amount = Math.round(booking.preOrderTotal * 100);
+        if (!booking.razorpayOrderId) {
+            const created = await getRazorpay().orders.create({
+                amount, // in paise
+                currency: "INR",
+                receipt: `booking_${booking._id.slice(-8)}`,
+                notes: { bookingId: booking._id, type: "pre_order_payment" }
+            });
+            // When two requests arrive together, the first one's Razorpay order is used by both
+            await bookings.update({ _id: booking._id, razorpayOrderId: "" }, { razorpayOrderId: created.id });
+            booking = await bookings.findById(booking._id);
         }
-
-        // Create Razorpay order
-        const options = {
-            amount: amount * 100, // Razorpay expects amount in paise
-            currency: "INR",
-            receipt: `booking_${booking._id.slice(-8)}`,
-            notes: {
-                bookingId: bookingId,
-                type: "pre_order_payment"
-            }
-        };
-
-        const order = await getRazorpay().orders.create(options);
-        console.log("Razorpay order created:", order.id);
-
-        // Update booking with razorpay order ID
-        await bookings.updateById(bookingId, {
-            razorpayOrderId: order.id
-        });
-
         res.json({
             success: true,
-            order: order,
+            order: { id: booking.razorpayOrderId, amount, currency: "INR" },
             key: process.env.RAZORPAY_KEY_ID
         });
     } catch (error) {
+        if (error instanceof UserError) return res.json({ success: false, message: error.message });
         console.error("Error creating payment order:", error);
-        res.json({ success: false, message: error.message });
+        res.json({ success: false, message: "Could not start the payment. Please try again." });
     }
 };
 
 // Verify payment after completion
 const verifyPreOrderPayment = async (req, res) => {
     try {
-        const { 
-            razorpay_order_id, 
-            razorpay_payment_id, 
-            razorpay_signature,
-            bookingId 
-        } = req.body;
-
-        // Verify signature
-        const body = razorpay_order_id + "|" + razorpay_payment_id;
-        const expectedSignature = crypto
-            .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-            .update(body.toString())
-            .digest("hex");
-
-        const isAuthentic = expectedSignature === razorpay_signature;
-
-        if (isAuthentic) {
-            // Update booking with payment info
-            await bookings.updateById(bookingId, {
-                preOrderPayment: true,
-                paymentId: razorpay_payment_id,
-                paymentStatus: 'paid'
-            });
-
-            console.log("Payment verified for booking:", bookingId);
-            res.json({ 
-                success: true, 
-                message: "Payment successful",
-                paymentId: razorpay_payment_id 
-            });
-        } else {
-            // Payment verification failed
-            await bookings.updateById(bookingId, {
-                paymentStatus: 'failed'
-            });
-
-            console.log("Payment verification failed for booking:", bookingId);
-            res.json({ success: false, message: "Payment verification failed" });
-        }
+        if (!isSignedPayment(req.body)) return res.json({ success: false, message: "Payment verification failed" });
+        const booking = await settlePreOrder(String(req.body.razorpay_order_id), String(req.body.razorpay_payment_id));
+        if (!booking) return res.json({ success: false, message: "Booking not found" });
+        res.json({ success: true, message: "Payment successful", paymentId: booking.paymentId });
     } catch (error) {
         console.error("Error verifying payment:", error);
-        res.json({ success: false, message: error.message });
+        res.json({ success: false, message: "Could not confirm the payment. Please contact us." });
     }
 };
 

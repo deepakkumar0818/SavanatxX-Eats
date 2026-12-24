@@ -1,9 +1,12 @@
 'use client';
 
 import { useRef } from 'react';
-import { TESTIMONIALS } from '../../content/testimonials';
+import { TESTIMONIALS as ALL } from '../../content/testimonials';
 import Icon from '../Icon/Icon';
 import SectionTop from './SectionTop';
+
+// Placeholders are never shown as if guests had written them
+const TESTIMONIALS = ALL.filter(({ sample }) => !sample);
 
 const Testimonials = () => {
   const track = useRef(null);
@@ -25,7 +28,7 @@ const Testimonials = () => {
           </div>
         </SectionTop>
         <ul className='h-quotes' ref={track} tabIndex={0} aria-label='Reviews'>
-          {TESTIMONIALS.map(({ name, rating, text, photo, sample }) => (
+          {TESTIMONIALS.map(({ name, rating, text, photo }) => (
             <li key={name}>
               <div className='h-stars' role='img' aria-label={`${rating} out of 5 stars`}>
                 {Array.from({ length: rating }, (_, i) => <Icon key={i} name='star' size={18} filled />)}
@@ -34,7 +37,6 @@ const Testimonials = () => {
               <div className='h-guest'>
                 {photo ? <img src={photo} alt='' width='48' height='48' loading='lazy' /> : <span aria-hidden='true'>{name[0]}</span>}
                 <b>{name}</b>
-                {sample && <small>Sample</small>}
               </div>
             </li>
           ))}

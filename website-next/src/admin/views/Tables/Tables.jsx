@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react';
 import './Tables.css';
 import axios from 'axios';
 import { toast } from 'react-toastify';
+import FoundOne from '../../components/FoundOne';
 
-const Tables = ({ url }) => {
+const Tables = ({ url, find }) => {
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -171,6 +172,7 @@ const Tables = ({ url }) => {
 
   // Filter tables
   const filteredTables = tables.filter(table => {
+    if (find) return table._id === find;
     if (filter === 'all') return true;
     if (filter === 'active') return table.isActive;
     if (filter === 'inactive') return !table.isActive;
@@ -242,14 +244,14 @@ const Tables = ({ url }) => {
       </div>
 
       {/* Filters */}
-      <div className="table-filters">
+      {find ? <FoundOne href="/admin/tables" /> : <div className="table-filters">
         <button className={`filter-btn ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>All</button>
         <button className={`filter-btn ${filter === 'available' ? 'active' : ''}`} onClick={() => setFilter('available')}>Available</button>
         <button className={`filter-btn ${filter === 'occupied' ? 'active' : ''}`} onClick={() => setFilter('occupied')}>Occupied</button>
         <button className={`filter-btn ${filter === 'reserved' ? 'active' : ''}`} onClick={() => setFilter('reserved')}>Reserved</button>
         <button className={`filter-btn ${filter === 'maintenance' ? 'active' : ''}`} onClick={() => setFilter('maintenance')}>Maintenance</button>
         <button className={`filter-btn ${filter === 'inactive' ? 'active' : ''}`} onClick={() => setFilter('inactive')}>Inactive</button>
-      </div>
+      </div>}
 
       {/* Tables Grid */}
       {loading ? (

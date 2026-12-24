@@ -7,6 +7,8 @@ import { useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import DishFields, { emptyDetails } from "../../components/DishFields/DishFields";
+import { photoProblem } from "../../photo";
+import { DISH_CATEGORIES } from "../../../utils/category";
 
 const Add = ({url}) => {
   const [image, setImage] = useState(false);
@@ -36,6 +38,7 @@ const Add = ({url}) => {
     form.append("category", data.category);
     form.append("price", Number(data.price));
     form.append("image", image);
+    form.append("isVeg", details.isVeg);
     form.append("spice", details.spice);
     form.append("allergens", details.allergens.join(","));
     form.append("prepMins", details.prepMins);
@@ -88,12 +91,21 @@ const Add = ({url}) => {
                       <polyline points="21 15 16 10 5 21"/>
                     </svg>
                     <span>Click to upload image</span>
-                    <span className="upload-hint">PNG, JPG up to 5MB</span>
+                    <span className="upload-hint">PNG or JPG, up to 4 MB</span>
                   </div>
                 )}
               </label>
               <input
-                onChange={(e) => setImage(e.target.files[0])}
+                onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (!file) return;
+                  const problem = photoProblem(file);
+                  if (problem) {
+                    e.target.value = '';
+                    setImage(false);
+                    toast.error(problem);
+                  } else setImage(file);
+                }}
                 type="file"
                 id="image"
                 hidden
@@ -142,15 +154,7 @@ const Add = ({url}) => {
               <div className="form-group">
                 <label>Category</label>
                 <select onChange={handleSubmit} name="category" value={data.category}>
-                  {['Breakfast', 'Starters', 'Main Course', 'Pizza', 'Burgers', 'Beverages'].map((name) => <option key={name}>{name}</option>)}
-                  <option value="Salad">Salad</option>
-                  <option value="Rolls">Rolls</option>
-                  <option value="Deserts">Desserts</option>
-                  <option value="Sandwich">Sandwich</option>
-                  <option value="Cake">Cake</option>
-                  <option value="Pure Veg">Pure Veg</option>
-                  <option value="Pasta">Pasta</option>
-                  <option value="Noodles">Noodles</option>
+                  {DISH_CATEGORIES.map((name) => <option key={name}>{name}</option>)}
                 </select>
               </div>
 

@@ -6,6 +6,7 @@ import {
     findTable, getBillSummaries, getBillSummary, googleLinkFor, placeDineOrder, randomToken,
     rateBill, setOrderStatus, settleInCash, settleOnlinePayment, startPayment
 } from "../services/dineIn.js";
+import { settleAnyPayment } from "../services/payments.js";
 import { getTodaySales } from "../services/scheduler.js";
 import { notify, sendText } from "../services/whatsapp.js";
 import { startOfLocalDay } from "../utils/time.js";
@@ -26,8 +27,8 @@ const publicOrder = ({ _id, items, note, total, status, readyInMinutes, createdA
     ({ _id, items, note, total, status, readyInMinutes, createdAt });
 
 const menuDish = ({
-    _id, name, description, price, image, category, isVeg, isBestseller, spice, allergens, prepMins, stock
-}) => ({ _id, name, description, price, image, category, isVeg, isBestseller, spice, allergens, prepMins, stock });
+    _id, name, description, price, image, category, isVeg, spice, allergens, prepMins, stock
+}) => ({ _id, name, description, price, image, category, isVeg, spice, allergens, prepMins, stock });
 
 const signaturesMatch = (expected, received) => {
     const a = Buffer.from(expected);
@@ -125,7 +126,7 @@ export const razorpayWebhook = async (req, res) => {
     try {
         const payment = req.body.payload?.payment?.entity;
         if (["payment.captured", "order.paid"].includes(req.body.event) && payment?.order_id) {
-            await settleOnlinePayment(payment.order_id, payment.id);
+            await settleAnyPayment(String(payment.order_id), String(payment.id));
         }
         res.sendStatus(200);
     } catch (error) {

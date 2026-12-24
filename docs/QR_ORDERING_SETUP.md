@@ -49,7 +49,8 @@ Only table orders reduce stock. Website delivery orders do not.
 3. Add a webhook to `https://YOUR-WEBSITE/api/dine/webhook/razorpay` with the event
    `payment.captured`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`.
 
-The webhook marks the bill as paid even if the guest closes the page straight after paying.
+The webhook marks table bills, delivery orders and booking pre-orders as paid even if the guest closes the page
+straight after paying.
 
 ## 5. WhatsApp
 

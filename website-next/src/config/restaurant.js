@@ -12,22 +12,16 @@ export const restaurant = {
   address: ['3/2, Vikrant Khand, Near Mini Stadium', 'Gomti Nagar, Lucknow 226010'],
   /** Opening and closing hour (24-hour clock) for each day, starting with Sunday. 24 = midnight, null = closed. */
   hours: [[9, 24], [10, 23], [10, 23], [10, 23], [10, 23], [10, 23], [9, 24]],
-  /** TODO: these open only the front page of each site. Put in your own pages, for example
-   *  'https://www.instagram.com/yourpage'. Leave a value empty ('') to hide its icon. */
-  social: {
-    instagram: 'https://www.instagram.com/',
-    facebook: 'https://www.facebook.com/',
-    youtube: 'https://www.youtube.com/',
-    linkedin: 'https://www.linkedin.com/',
-  },
+  /** Table reservations: the first and last time guests can book in each sitting (24-hour clock).
+   *  The last one stays 21:30 until the owner confirms another time. */
+  booking: { sittings: [['11:00', '14:30'], ['17:00', '21:30']], stepMinutes: 30 },
+  /** The restaurant's own pages, for example 'https://www.instagram.com/yourpage'. An empty value hides the icon. */
+  social: { instagram: '', facebook: '', youtube: '', linkedin: '' },
   /** Store links for the app. Without a link the badge says "Coming soon". */
   app: { googlePlay: '', appStore: '' },
-  /** Shown in the white card on the home page. Keep these true. */
+  /** Shown in the white card on the home page. Only put in what is true and can be checked. */
   stats: [
-    { icon: 'star', value: '4.5', label: 'Rating' },
-    { icon: 'message', value: '2,300+', label: 'Reviews' },
     { icon: 'clock', value: '25–30 min', label: 'Delivery' },
-    { icon: 'smile', value: '15K+', label: 'Happy customers' },
     { icon: 'wallet', value: '₹500', label: 'For two' },
     { icon: 'calendar', value: '7 days', label: 'Open all week' },
   ],

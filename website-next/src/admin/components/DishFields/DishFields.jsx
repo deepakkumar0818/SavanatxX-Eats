@@ -2,7 +2,7 @@ import './DishFields.css'
 
 const ALLERGENS = ['Dairy', 'Gluten', 'Eggs', 'Nuts', 'Soy', 'Fish', 'Shellfish', 'Sesame']
 
-export const emptyDetails = { spice: '', allergens: [], prepMins: 15, stock: '' }
+export const emptyDetails = { isVeg: '', spice: '', allergens: [], prepMins: 15, stock: '' }
 
 /** Fields shown to guests on the QR menu. Used by both the add and the edit forms. */
 const DishFields = ({ value, onChange }) => {
@@ -17,6 +17,13 @@ const DishFields = ({ value, onChange }) => {
 
   return (
     <div className='dish-fields'>
+      <label>Veg or non-veg
+        <select value={String(value.isVeg)} required onChange={set('isVeg')}>
+          <option value=''>Choose…</option>
+          <option value='true'>Veg</option>
+          <option value='false'>Non-veg</option>
+        </select>
+      </label>
       <label>Spice level
         <select value={value.spice} onChange={set('spice')}>
           <option value=''>Not shown</option>

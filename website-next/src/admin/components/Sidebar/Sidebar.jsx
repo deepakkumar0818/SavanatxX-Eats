@@ -1,11 +1,17 @@
 'use client';
 
 import './Sidebar.css'
+import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { API_URL } from '../../config';
+import { getOrdersSeen, watchOrdersSeen } from '../../seenOrders';
+import { usePolling } from '../usePolling';
 
 const Sidebar = () => {
   const pathname = usePathname()
+  const seen = useSyncExternalStore(watchOrdersSeen, getOrdersSeen, () => '')
+  const { data: unseen } = usePolling(`${API_URL}/api/order/unseen?since=${encodeURIComponent(seen)}`, 30000)
   const linkProps = (path) => ({
     className: `sidebar-item ${pathname === path ? 'active' : ''}`,
     'aria-current': pathname === path ? 'page' : undefined,
@@ -95,7 +101,7 @@ const Sidebar = () => {
               </svg>
             </div>
             <span className="item-text">Delivery Orders</span>
-            <span className="item-badge">New</span>
+            {unseen?.count > 0 && <span className="item-badge" title={`${unseen.count} not opened yet`}>New</span>}
           </Link>
           
           <Link href="/admin/tables" {...linkProps('/admin/tables')}>
@@ -125,7 +131,7 @@ const Sidebar = () => {
       </div>
 
       <div className="sidebar-footer">
-        <div className="help-card">
+        <Link href="/admin/help" className="help-card">
           <div className="help-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="10"/>
@@ -134,8 +140,8 @@ const Sidebar = () => {
             </svg>
           </div>
           <span className="help-title">Need Help?</span>
-          <span className="help-text">Check our docs</span>
-        </div>
+          <span className="help-text">Read the staff guide</span>
+        </Link>
       </div>
     </aside>
   )

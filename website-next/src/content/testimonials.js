@@ -1,5 +1,5 @@
 /**
- * Guest reviews on the home page. These are placeholders, marked "Sample" on the website.
+ * Guest reviews on the home page. These are placeholders, so the website hides them.
  * Replace them with words your guests really wrote, and remove `sample: true`.
  * `photo` is optional, for example '/images/site/guests/asha.webp'. Ask the guest before using it.
  */

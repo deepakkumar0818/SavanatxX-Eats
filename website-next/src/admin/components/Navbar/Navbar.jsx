@@ -2,6 +2,7 @@
 
 import './Navbar.css'
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {assets} from '../../assets/assets'
 import { API_URL } from '../../config'
 import { usePolling } from '../usePolling'
@@ -9,6 +10,13 @@ import { usePolling } from '../usePolling'
 const Navbar = ({ onSignOut }) => {
   const { data } = usePolling(`${API_URL}/api/message/count`, 60000)
   const newMessages = data?.count || 0
+  const router = useRouter()
+
+  const search = (e) => {
+    e.preventDefault()
+    const text = new FormData(e.currentTarget).get('q').trim()
+    if (text) router.push(`/admin/search?q=${encodeURIComponent(text)}`)
+  }
 
   return (
     <nav className='admin-navbar'>
@@ -20,13 +28,13 @@ const Navbar = ({ onSignOut }) => {
         </div>
       </div>
       <div className="navbar-right">
-        <div className="navbar-search">
+        <form className="navbar-search" role="search" onSubmit={search}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="11" cy="11" r="8"/>
             <path d="m21 21-4.35-4.35"/>
           </svg>
-          <input type="text" placeholder="Search..." />
-        </div>
+          <input type="search" name="q" maxLength={60} aria-label="Search dishes, orders, tables and bookings" placeholder="Dish, order, table, booking" enterKeyHint="search" />
+        </form>
         <Link href="/admin/messages" className="navbar-notifications" aria-label={`Messages, ${newMessages} new`}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>

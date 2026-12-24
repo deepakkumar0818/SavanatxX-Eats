@@ -4,9 +4,10 @@ The files are in `website-next/src` unless another folder is named.
 
 ## Before going live
 
-- [ ] `config/restaurant.js`, `social`: the Instagram, Facebook, YouTube and LinkedIn icons open only the front page of each site. Put in the restaurant's own page links. An empty value hides the icon.
-- [ ] `config/restaurant.js`, `stats`: check that the rating, number of reviews and number of customers are true.
-- [ ] `content/testimonials.js`: replace the three sample reviews with real ones, then remove `sample: true`. An empty list hides the section.
+- [ ] `config/restaurant.js`, `social`: put in the restaurant's own Instagram, Facebook, YouTube and LinkedIn pages. Icons without a link are hidden.
+- [ ] `config/restaurant.js`, `stats`: check the delivery time and the price for two.
+- [ ] `config/restaurant.js`, `hours` and `booking`: check the opening hours and the last time guests can book.
+- [ ] `content/testimonials.js`: replace the three sample reviews with real ones, then remove `sample: true`. Until then the section is hidden.
 - [ ] `public/images/site/gallery`: replace the stock photos of the rooms, chef and events with your own. The list is in `content/gallery.js`.
 - [ ] `content/policies.js`: the privacy, terms and refund pages are drafts. Have the owner check them.
 - [ ] `server/config/offers.js`: confirm every coupon, the points and the member discounts. They cost real money.

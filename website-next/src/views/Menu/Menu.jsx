@@ -17,7 +17,12 @@ const Menu = ({ query, category, focusSearch }) => {
   const [showFastDelivery, setShowFastDelivery] = useState(false);
   const [priceRange, setPriceRange] = useState('all');
   const [viewMode, setViewMode] = useState('grid');
-  const { food_list, foodStatus, fetchFoodList } = useContext(StoreContext);
+  const { food_list, foodStatus, fetchFoodList, offers } = useContext(StoreContext);
+  // Only offer a filter when dishes carry that information
+  const hasRatings = food_list.some((item) => item.rating > 0);
+  const hasOffers = food_list.some((item) => item.offer);
+  // The same coupon as on the home and Offers pages, from server/config/offers.js
+  const coupon = offers?.coupons[0];
   const searchInputRef = useRef(null);
 
   // Apply a search or category passed in the URL (home page search, tags, navbar icon)
@@ -496,10 +501,6 @@ const Menu = ({ query, category, focusSearch }) => {
             <span className="stat-label">Dishes</span>
           </div>
           <div className="hero-stat">
-            <span className="stat-value">4.5</span>
-            <span className="stat-label">Avg Rating</span>
-          </div>
-          <div className="hero-stat">
             <span className="stat-value">25</span>
             <span className="stat-label">Min Delivery</span>
           </div>
@@ -541,27 +542,31 @@ const Menu = ({ query, category, focusSearch }) => {
             Pure Veg
           </button>
           
-          <button 
-            className={`quick-filter ${showRating4Plus ? 'active' : ''}`}
-            onClick={() => setShowRating4Plus(!showRating4Plus)}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
-            </svg>
-            Rating 4.0+
-          </button>
-          
-          <button 
-            className={`quick-filter offers ${showOffersOnly ? 'active' : ''}`}
-            onClick={() => setShowOffersOnly(!showOffersOnly)}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
-              <line x1="7" y1="7" x2="7.01" y2="7"/>
-            </svg>
-            Offers
-          </button>
-          
+          {hasRatings && (
+            <button 
+              className={`quick-filter ${showRating4Plus ? 'active' : ''}`}
+              onClick={() => setShowRating4Plus(!showRating4Plus)}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+              </svg>
+              Rating 4.0+
+            </button>
+          )}
+
+          {hasOffers && (
+            <button 
+              className={`quick-filter offers ${showOffersOnly ? 'active' : ''}`}
+              onClick={() => setShowOffersOnly(!showOffersOnly)}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                <line x1="7" y1="7" x2="7.01" y2="7"/>
+              </svg>
+              Offers
+            </button>
+          )}
+
           <button 
             className={`quick-filter ${showFastDelivery ? 'active' : ''}`}
             onClick={() => setShowFastDelivery(!showFastDelivery)}
@@ -589,11 +594,11 @@ const Menu = ({ query, category, focusSearch }) => {
             <label>Sort by:</label>
             <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
               <option value="relevance">Relevance</option>
-              <option value="rating">Rating: High to Low</option>
+              {hasRatings && <option value="rating">Rating: High to Low</option>}
               <option value="delivery">Delivery Time</option>
               <option value="priceLow">Price: Low to High</option>
               <option value="priceHigh">Price: High to Low</option>
-              <option value="reviews">Most Reviewed</option>
+              {hasRatings && <option value="reviews">Most Reviewed</option>}
             </select>
           </div>
 
@@ -720,21 +725,23 @@ const Menu = ({ query, category, focusSearch }) => {
       )}
 
       {/* Promo Section */}
-      <div className="menu-promo-section">
-        <div className="promo-card">
-          <div className="promo-content">
-            <span className="promo-badge">LIMITED OFFER</span>
-            <h3>Get 50% OFF on your first order!</h3>
-            <p>Use code FIRST50 at checkout</p>
-            <button className="promo-btn" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Order Now</button>
-          </div>
-          <div className="promo-decoration">
-            <span>🍔</span>
-            <span>🍕</span>
-            <span>🍜</span>
+      {coupon && (
+        <div className="menu-promo-section">
+          <div className="promo-card">
+            <div className="promo-content">
+              <span className="promo-badge">{coupon.text}</span>
+              <h3>{coupon.title}</h3>
+              <p>Use code {coupon.code} in your cart</p>
+              <button className="promo-btn" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Order Now</button>
+            </div>
+            <div className="promo-decoration">
+              <span>🍔</span>
+              <span>🍕</span>
+              <span>🍜</span>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Stats Section */}
       <div className="menu-stats-section">
@@ -743,13 +750,6 @@ const Menu = ({ query, category, focusSearch }) => {
           <div className="stat-content">
             <span className="stat-number">{food_list.length}</span>
             <span className="stat-text">Dishes Available</span>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">⭐</div>
-          <div className="stat-content">
-            <span className="stat-number">4.5</span>
-            <span className="stat-text">Average Rating</span>
           </div>
         </div>
         <div className="stat-card">
