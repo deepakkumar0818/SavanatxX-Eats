@@ -1,0 +1,23 @@
+.receipt-page { min-height: 100vh; background: var(--bg-tertiary); padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.receipt-card { width: 100%; max-width: 440px; background: #fff; border-radius: var(--radius-lg); padding: 22px; box-shadow: var(--shadow-sm); }
+.receipt-brand { display: block; margin-bottom: 12px; }
+.receipt-card h1 { font-size: 26px; }
+.receipt-meta { color: var(--text-secondary); margin-bottom: 14px; }
+.receipt-line { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.receipt-line.total { font-weight: 700; border-top: 1px solid var(--border-medium); margin-top: 6px; padding-top: 10px; }
+.receipt-line.small { font-size: 14px; color: var(--text-secondary); }
+.receipt-print { width: 100%; min-height: 44px; margin-top: 16px; border: 1px solid #c8c8c8; border-radius: var(--radius-sm); background: #fff; color: var(--text-primary); cursor: pointer; }
+.rate { text-align: center; display: grid; gap: 12px; }
+.rate fieldset { border: 0; }
+.rate legend, .rate h2 { font-size: 20px; font-weight: 600; margin: 0 auto; }
+.stars { display: flex; justify-content: center; gap: 6px; }
+.stars label { position: relative; font-size: 42px; line-height: 1.1; color: #c4c4c4; cursor: pointer; }
+.stars label.on { color: #e09b00; }
+.stars label:focus-within { outline: 2px solid var(--primary-red); border-radius: 6px; }
+.stars input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.stars .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rate textarea { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #c8c8c8; border-radius: var(--radius-sm); }
+.rate-send { display: block; padding: 13px; border: 0; border-radius: var(--radius-sm); background: var(--primary-red); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+.rate-send:hover { color: #fff; }
+.receipt-back { text-decoration: underline; padding: 8px; }
+@media print { .rate, .receipt-print, .receipt-back { display: none; } .receipt-page { background: #fff; } .receipt-card { box-shadow: none; } }

@@ -1,0 +1,4 @@
+.whatsapp-button { position: fixed; right: 20px; bottom: 20px; z-index: 400; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #128c4b; color: #fff; box-shadow: var(--shadow-lg); }
+.whatsapp-button:hover { background: #0e743e; color: #fff; }
+@media print { .whatsapp-button { display: none; } }
+@media (max-width: 560px) { .whatsapp-button.waits { visibility: hidden; } }

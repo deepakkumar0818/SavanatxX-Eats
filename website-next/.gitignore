@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.env*
+!.env.example
+*.log
+src/server/db/setup.generated.sql
+uploads/images/*
+!uploads/images/.gitkeep

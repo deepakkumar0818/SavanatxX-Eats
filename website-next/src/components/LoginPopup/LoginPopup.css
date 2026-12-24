@@ -1,0 +1,112 @@
+.login-popup {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    padding: 16px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.56);
+}
+
+.login-popup-container {
+    place-self: center;
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 28px;
+    border-radius: 16px;
+    background: white;
+    color: #5f6168;
+    font-size: 14px;
+    animation: fadeIn 0.2s ease;
+}
+
+.login-popup-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #241817;
+}
+
+.login-popup-close {
+    display: flex;
+    padding: 12px;
+    margin: -12px;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.login-popup-close img {
+    width: 16px;
+}
+
+.login-popup-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.login-popup-inputs input {
+    padding: 13px 14px;
+    border: 1px solid #d5d5d5;
+    border-radius: 10px;
+    /* 16px stops iOS from zooming in on focus */
+    font-size: 16px;
+}
+
+.login-popup-inputs input:focus {
+    outline: none;
+    border-color: #861919;
+    box-shadow: 0 0 0 3px rgba(134, 25, 25, 0.15);
+}
+
+.login-popup-submit {
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: #861919;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.login-popup-submit:hover:not(:disabled) {
+    background: #641111;
+}
+
+.login-popup-submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.login-popup-error {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #fff8f1;
+    color: #b42331;
+}
+
+.login-popup-condition {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.login-popup-condition input {
+    margin-top: 4px;
+}
+
+.login-popup-switch button {
+    border: none;
+    background: none;
+    color: #861919;
+    font-size: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}

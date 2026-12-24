@@ -1,0 +1,13 @@
+.topbar { background: var(--maroon-dark); color: #f3dfc4; font-size: 13px; }
+.topbar .wrap { display: flex; align-items: center; gap: 28px; min-height: 38px; }
+.topbar a { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.topbar a:hover { color: var(--gold); }
+.topbar svg { color: var(--gold); }
+.topbar-social { display: flex; gap: 16px; margin-left: auto; }
+
+@media (max-width: 1200px) { .topbar .topbar-address { display: none; } }
+@media (max-width: 700px) {
+  .topbar .wrap { gap: 16px; justify-content: space-between; min-height: 34px; }
+  .topbar .topbar-mail { display: none; }
+}
+@media print { .topbar { display: none; } }

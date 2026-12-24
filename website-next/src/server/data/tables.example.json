@@ -1,0 +1,12 @@
+[
+  {
+    "tableNumber": "1",
+    "tableName": "Window 1",
+    "capacity": 4,
+    "location": "indoor",
+    "status": "available",
+    "features": ["Window"],
+    "description": "Near the front window.",
+    "isActive": true
+  }
+]

@@ -1,0 +1,112 @@
+import { OFFERS } from "../config/offers.js";
+import { orders } from "../db/tables.js";
+import { createOrder } from "../services/orders.js";
+import { priceOrder } from "../services/pricing.js";
+import { UserError } from "../utils/UserError.js";
+
+const fail = (res, error, fallback) => {
+    if (error instanceof UserError) return res.json({ success: false, message: error.message });
+    console.error(fallback, error);
+    res.json({ success: false, message: fallback });
+};
+
+/** Coupons and loyalty rules for the website to show. */
+const getOffers = (_req, res) => res.json({ success: true, offers: OFFERS });
+
+/** What the cart costs right now. Works for visitors who are not signed in too. */
+const quoteOrder = async (req, res) => {
+    try {
+        const { items, couponCode, usePoints } = req.body;
+        const { lines, ...quote } = await priceOrder({ userId: req.userId, items, couponCode, usePoints, lenient: true });
+        res.json({ success: true, quote });
+    } catch (error) {
+        fail(res, error, "Could not work out the total. Please try again.");
+    }
+};
+
+/** One order of the signed-in customer, for the confirmation and tracking pages. */
+const getMyOrder = async (req, res) => {
+    try {
+        const order = await orders.findOne({ _id: String(req.params.orderId), userId: req.userId });
+        if (!order) return res.json({ success: false, message: "Order not found" });
+        res.json({ success: true, order });
+    } catch (error) {
+        fail(res, error, "Could not load the order.");
+    }
+};
+
+// Place order with Cash on Delivery
+const placeOrderCOD = async (req, res) => {
+    try {
+        const order = await createOrder(req.userId, req.body, { paymentMethod: "COD", status: "Food Processing" });
+        res.json({
+            success: true,
+            message: "Order placed successfully! Pay on delivery.",
+            orderId: order._id,
+            amount: order.amount
+        });
+    } catch (error) {
+        fail(res, error, "Could not place the order. Please try again.");
+    }
+};
+
+const userOrder = async (req, res) => {
+  try {
+    const userId = String(req.userId || req.body.userId || "");
+    if (!userId) {
+      return res.json({ success: false, message: "Not authenticated", data: [] });
+    }
+    const mine = await orders.find({ userId }, { orderBy: "date desc" });
+    res.json({ success: true, data: mine });
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false, message: error.message, data: [] });
+  }
+};
+
+//Lisiting order for admin panel: 
+
+const listOrder = async (req, res) => {
+    try {
+        const all = await orders.find({}, { orderBy: "date, id" });
+        res.json({success: true, data: all});
+        
+    } catch (error) {
+        console.log(error);
+        res.json({success: false, message: error.message});
+    }
+}
+
+
+const updateStatus = async (req, res) => {
+  try {
+    const { orderId, status } = req.body;
+    
+    // Get the order to check payment method
+    const order = await orders.findById(orderId);
+    
+    if (!order) {
+      return res.json({ success: false, message: "Order not found" });
+    }
+    
+    // Update object
+    let updateData = { status: status };
+    
+    // For COD orders, mark as paid when delivered
+    if (order.paymentMethod === 'COD' && status === 'Delivered') {
+      updateData.payment = true;
+      console.log("COD Order delivered - marking as paid:", orderId);
+    }
+    
+    await orders.updateById(orderId, updateData);
+    
+    res.json({ success: true, message: "Status updated" });
+    
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false, message: error.message });
+  }
+}
+
+
+export { getOffers, quoteOrder, getMyOrder, placeOrderCOD, userOrder, listOrder, updateStatus };

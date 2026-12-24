@@ -1,0 +1,22 @@
+.order-page { max-width: 860px; margin: 0 auto; padding: 48px 0 var(--section); }
+.order-page h1 { font-size: clamp(30px, 4vw, 44px); font-weight: 600; }
+.order-page h2 { margin-bottom: 16px; font-size: 24px; font-weight: 600; }
+.order-card-plain { margin-top: 24px; padding: clamp(20px, 4vw, 34px); border-radius: 24px; background: var(--cream); }
+.order-placed { text-align: center; }
+.order-placed .tick { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 20px; border-radius: 50%; background: #2e7d32; color: #fff; }
+.order-placed > p { margin-top: 10px; color: var(--ink-soft); font-size: 17px; }
+.order-placed .order-card-plain { text-align: left; }
+.order-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 20px; margin-bottom: 24px; }
+.order-facts dt { color: var(--ink-soft); font-size: 14px; }
+.order-facts dd { font-weight: 600; overflow-wrap: anywhere; }
+.order-actions-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 28px; }
+.order-steps { display: grid; gap: 0; list-style: none; }
+.order-steps li { position: relative; display: flex; gap: 18px; padding-bottom: 30px; color: var(--ink-soft); }
+.order-steps li:last-child { padding-bottom: 0; }
+.order-steps li:not(:last-child)::before { content: ''; position: absolute; top: 44px; bottom: 0; left: 21px; width: 2px; background: #e3d2c1; }
+.order-steps li.done:not(:last-child)::before { background: var(--maroon); }
+.order-steps .dot { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; }
+.order-steps .done .dot { background: var(--maroon); color: #fff; }
+.order-steps .now .dot { background: var(--gold); color: var(--maroon-dark); }
+.order-steps b { display: block; color: var(--ink); font-size: 18px; }
+.order-warning { margin-top: 16px; color: #a3480b; }

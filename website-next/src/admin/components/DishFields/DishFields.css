@@ -1,0 +1,6 @@
+.dish-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.dish-fields > label { display: grid; gap: 8px; font-size: 13px; font-weight: 600; color: var(--gray-700); align-content: start; }
+.dish-fields input[type='number'], .dish-fields select { width: 100%; padding: 12px 14px; border: 1.5px solid var(--gray-300); border-radius: 10px; font-size: 14px; background: #fff; }
+.dish-fields fieldset { grid-column: 1 / -1; border: 0; display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 14px; }
+.dish-fields legend { font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: 8px; }
+.dish-fields small { width: 100%; color: var(--gray-600); }

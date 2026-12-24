@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Your dish name",
+    "description": "Short description customers see on the site.",
+    "price": 199,
+    "image": "https://your-cdn-or-cloudinary-url/image.jpg",
+    "category": "Salad",
+    "status": "available",
+    "rating": 4.5,
+    "reviews": 120,
+    "deliveryTime": "25-30 min",
+    "isVeg": true,
+    "isBestseller": false,
+    "markedNew": false,
+    "offer": ""
+  }
+]

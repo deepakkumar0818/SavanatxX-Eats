@@ -1,0 +1,5 @@
+.order-bill ul { display: grid; gap: 10px; padding-bottom: 16px; list-style: none; }
+.order-bill li, .order-bill dl div { display: flex; justify-content: space-between; gap: 20px; }
+.order-bill li span:last-child, .order-bill dd { white-space: nowrap; }
+.order-bill dl { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-soft); }
+.order-bill .total { padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink); font-size: 19px; font-weight: 700; }

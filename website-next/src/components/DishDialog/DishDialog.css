@@ -1,0 +1,12 @@
+.dish-dialog { margin: auto; width: min(520px, calc(100% - 24px)); max-height: 90dvh; padding: 0; border: 0; border-radius: var(--radius-lg); overflow-y: auto; color: var(--text-primary); }
+.dish-dialog::backdrop { background: rgba(43, 16, 14, 0.6); }
+.dish-dialog > img { display: block; width: 100%; height: 260px; object-fit: cover; }
+.dish-close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #fff; color: var(--text-primary); font-size: 16px; cursor: pointer; box-shadow: var(--shadow-md); }
+.dish-body { padding: 20px 22px 24px; }
+.dish-body h2 { font-size: 24px; line-height: 1.2; }
+.dish-price { font-size: 20px; font-weight: 700; color: var(--primary-red); margin: 4px 0 10px; }
+.dish-body dl { margin: 16px 0; border-top: 1px solid var(--border-medium); }
+.dish-body dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--border-medium); }
+.dish-body dt { color: var(--text-secondary); }
+.dish-body dd { font-weight: 500; text-align: right; }
+.dish-actions { display: flex; justify-content: flex-end; }

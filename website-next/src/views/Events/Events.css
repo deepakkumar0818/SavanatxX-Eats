@@ -1,0 +1,11 @@
+.events-card { max-width: 860px; margin: 0 auto var(--section); display: grid; gap: 20px; justify-items: start; padding: 32px; border: 1px solid var(--border-medium); border-radius: var(--radius-xl); }
+.events-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; width: 100%; }
+.events-fields label { display: grid; gap: 6px; font-weight: 500; }
+.events-fields .wide { grid-column: 1 / -1; }
+.events-fields :is(input, select, textarea) { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #c8c0ba; border-radius: var(--radius-sm); background: #fff; font-size: 16px; }
+.events-card button { min-height: 48px; padding: 0 28px; border: 0; border-radius: var(--radius-sm); background: var(--primary-red); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+.events-card button:hover { background: var(--primary-red-dark); }
+.events-card button:disabled { opacity: 0.6; }
+.events-card a { text-decoration: underline; }
+.events-error { color: #b3261e; }
+@media screen and (max-width: 600px) { .events-card { padding: 22px 18px; } .events-fields { grid-template-columns: minmax(0, 1fr); } }

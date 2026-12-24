@@ -1,0 +1,139 @@
+[
+  {
+    "_id": "69e65adb39cf0172a8d83e95",
+    "tableNumber": "1",
+    "tableName": "Window Booth A",
+    "capacity": 2,
+    "location": "indoor",
+    "status": "available",
+    "features": [
+      "Window",
+      "Quiet"
+    ],
+    "minBookingHours": 1,
+    "pricePerHour": 0,
+    "image": "",
+    "description": "Cozy table by the window.",
+    "isActive": true,
+    "createdAt": "2026-04-20T16:56:59.688Z"
+  },
+  {
+    "_id": "69e65adb39cf0172a8d83e96",
+    "tableNumber": "2",
+    "tableName": "Window Booth B",
+    "capacity": 2,
+    "location": "indoor",
+    "status": "available",
+    "features": [
+      "Window"
+    ],
+    "minBookingHours": 1,
+    "pricePerHour": 0,
+    "image": "",
+    "description": "Romantic two-seater.",
+    "isActive": true,
+    "createdAt": "2026-04-20T16:56:59.689Z"
+  },
+  {
+    "_id": "69e65adb39cf0172a8d83e97",
+    "tableNumber": "3",
+    "tableName": "Family Table 3",
+    "capacity": 4,
+    "location": "indoor",
+    "status": "available",
+    "features": [
+      "High chair on request"
+    ],
+    "minBookingHours": 1,
+    "pricePerHour": 0,
+    "image": "",
+    "description": "Great for small families.",
+    "isActive": true,
+    "createdAt": "2026-04-20T16:56:59.689Z"
+  },
+  {
+    "_id": "69e65adb39cf0172a8d83e98",
+    "tableNumber": "4",
+    "tableName": "Family Table 4",
+    "capacity": 4,
+    "location": "indoor",
+    "status": "available",
+    "features": [],
+    "minBookingHours": 1,
+    "pricePerHour": 0,
+    "image": "",
+    "description": "Center hall seating.",
+    "isActive": true,
+    "createdAt": "2026-04-20T16:56:59.689Z"
+  },
+  {
+    "_id": "69e65adb39cf0172a8d83e99",
+    "tableNumber": "5",
+    "tableName": "Party Table 5",
+    "capacity": 6,
+    "location": "indoor",
+    "status": "available",
+    "features": [
+      "Birthday decor on request"
+    ],
+    "minBookingHours": 1,
+    "pricePerHour": 0,
+    "image": "",
+    "description": "Spacious six-seater.",
+    "isActive": true,
+    "createdAt": "2026-04-20T16:56:59.690Z"
+  },
+  {
+    "_id": "69e65adb39cf0172a8d83e9a",
+    "tableNumber": "6",
+    "tableName": "Party Table 6",
+    "capacity": 8,
+    "location": "indoor",
+    "status": "available",
+    "features": [
+      "Large group"
+    ],
+    "minBookingHours": 1,
+    "pricePerHour": 0,
+    "image": "",
+    "description": "Celebrations welcome.",
+    "isActive": true,
+    "createdAt": "2026-04-20T16:56:59.690Z"
+  },
+  {
+    "_id": "69e65adb39cf0172a8d83e9b",
+    "tableNumber": "7",
+    "tableName": "Garden Patio 7",
+    "capacity": 4,
+    "location": "outdoor",
+    "status": "available",
+    "features": [
+      "Outdoor",
+      "Heaters"
+    ],
+    "minBookingHours": 1,
+    "pricePerHour": 0,
+    "image": "",
+    "description": "Fresh air dining.",
+    "isActive": true,
+    "createdAt": "2026-04-20T16:56:59.690Z"
+  },
+  {
+    "_id": "69e65adb39cf0172a8d83e9c",
+    "tableNumber": "8",
+    "tableName": "Rooftop 8",
+    "capacity": 4,
+    "location": "rooftop",
+    "status": "available",
+    "features": [
+      "View",
+      "Outdoor"
+    ],
+    "minBookingHours": 1,
+    "pricePerHour": 0,
+    "image": "",
+    "description": "Sunset views.",
+    "isActive": true,
+    "createdAt": "2026-04-20T16:56:59.691Z"
+  }
+]

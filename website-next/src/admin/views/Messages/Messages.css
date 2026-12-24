@@ -1,0 +1,16 @@
+.messages-page { display: grid; gap: 14px; max-width: 820px; color: var(--dark); }
+.messages-page h1 { font-size: 28px; }
+.msg-tabs { display: flex; gap: 8px; }
+.messages-page button { min-height: 40px; padding: 0 16px; border: 1px solid var(--gray-400); border-radius: 8px; background: #fff; color: var(--dark); font-weight: 600; cursor: pointer; }
+.msg-tabs button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.messages-page article { display: grid; gap: 8px; padding: 18px; border-radius: 14px; background: #fff; box-shadow: var(--shadow-sm); min-width: 0; }
+.msg-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.msg-top h2 { font-size: 18px; overflow-wrap: anywhere; }
+.msg-top span { padding: 2px 10px; border-radius: 99px; background: var(--gray-200); font-size: 13px; }
+.msg-top .event { background: #fbe7cc; color: #6b3d08; }
+.msg-top time { margin-left: auto; color: var(--gray-600); font-size: 14px; }
+.msg-subject { font-weight: 600; }
+.msg-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.msg-actions a { text-decoration: underline; overflow-wrap: anywhere; }
+.msg-actions button { margin-left: auto; }

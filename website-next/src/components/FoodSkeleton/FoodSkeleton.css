@@ -1,0 +1,28 @@
+.food-skeleton {
+    border-radius: 20px;
+    overflow: hidden;
+    padding-bottom: 18px;
+    background: #ffffff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.food-skeleton-image,
+.food-skeleton-line {
+    background: linear-gradient(90deg, #f0f0f0 25%, #f8f8f8 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+}
+
+.food-skeleton-image {
+    height: 180px;
+}
+
+.food-skeleton-line {
+    height: 16px;
+    margin: 16px 18px 0;
+    border-radius: 6px;
+}
+
+.food-skeleton-line.short {
+    width: 50%;
+}

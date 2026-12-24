@@ -1,0 +1,25 @@
+.account-page { padding: 48px 0 var(--section); }
+.account-page h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 600; }
+.account-page h2 { margin-bottom: 18px; font-size: 26px; font-weight: 600; }
+.account-page > .empty-note { margin-top: 24px; }
+.account-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.account-links a { display: grid; gap: 4px; padding: 24px; border-radius: 20px; background: var(--cream); }
+.account-links a:hover { background: #fbeedd; }
+.account-links svg { margin-bottom: 8px; color: var(--maroon); }
+.account-links span { color: var(--ink-soft); font-size: 15px; }
+.account-columns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 48px; margin-top: 48px; }
+.account-form { display: grid; gap: 18px; justify-items: start; }
+.account-form label { display: grid; gap: 6px; width: 100%; font-weight: 500; }
+.account-form input { height: 50px; padding: 0 16px; border: 1px solid #dccabb; border-radius: 12px; background: #fff; color: var(--ink); font-size: 16px; }
+.account-form input:disabled { background: #f6f1ec; color: var(--ink-soft); }
+.account-form small { color: var(--ink-soft); font-size: 14px; font-weight: 400; }
+.account-points { font-size: 18px; }
+.account-points b { color: var(--maroon); font-size: 44px; line-height: 1.1; }
+.account-page .h-levels { margin-top: 24px; }
+.account-page .h-levels li:first-child { background: var(--cream); }
+
+@media (max-width: 900px) {
+  .account-links { grid-template-columns: 1fr 1fr; }
+  .account-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) { .account-links a { padding: 18px; } }
