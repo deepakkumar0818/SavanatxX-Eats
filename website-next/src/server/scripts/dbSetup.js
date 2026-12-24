@@ -41,8 +41,13 @@ grant usage on schema coterie to ${LOGIN};
 grant select, insert, update, delete on all tables in schema coterie to ${LOGIN};
 grant execute on function coterie.new_id() to ${LOGIN};
 `;
+// Supabase can turn row level security on by itself, which blocks every login without a rule. So it is always on,
+// with one rule per table that lets in only the website's own login.
+const rules = [...schema.matchAll(/^create table (coterie\.\w+)/gm)].map(([, table]) => `
+alter table ${table} enable row level security;
+create policy website on ${table} to ${LOGIN} using (true) with check (true);`).join("");
 const output = new URL("../db/setup.generated.sql", import.meta.url);
-fs.writeFileSync(process.env.SETUP_SQL_OUT || output, `begin;\n\n${schema}${login}\ncommit;\n`);
+fs.writeFileSync(process.env.SETUP_SQL_OUT || output, `begin;\n\n${schema}${login}${rules}\n\ncommit;\n`);
 fs.writeFileSync(
   envFile,
   `${env}${env && !env.endsWith("\n") ? "\n" : ""}\n# Supabase database (made by npm run db:setup)\n` +
