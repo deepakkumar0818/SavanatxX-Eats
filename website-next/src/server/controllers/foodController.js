@@ -96,6 +96,12 @@ const addFood = async (req, res) => {
             }
         }
 
+        // Vercel deletes its temporary files, so a photo kept there would soon disappear from the menu
+        if (process.env.VERCEL && imageUrl === localUrl) {
+            fs.rmSync(imageFile.path, { force: true });
+            return res.json({ success: false, message: "The photo could not be saved. Check the Cloudinary keys in the Vercel settings." });
+        }
+
         await foods.create({
             name,
             description,

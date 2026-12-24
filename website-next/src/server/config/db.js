@@ -13,14 +13,16 @@ const shared = globalThis;
 
 function getPool() {
   if (shared.coteriePool) return shared.coteriePool;
-  const connectionString = process.env.DATABASE_URL?.trim();
+  let connectionString = process.env.DATABASE_URL?.trim();
   if (!connectionString) {
-    throw new Error("DATABASE_URL is missing in website-next/.env.local. Run: npm run db:setup");
+    throw new Error("DATABASE_URL is missing. On this computer run: npm run db:setup. On a hosting service, add it to its settings.");
   }
+  // Vercel runs many short-lived copies of the website. Port 6543 of Supabase shares its connections between them.
+  if (process.env.VERCEL) connectionString = connectionString.replace(/(\.pooler\.supabase\.com):5432/, "$1:6543");
   const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
   const pool = new pg.Pool({
     connectionString,
-    max: 8,
+    max: process.env.VERCEL ? 3 : 8,
     connectionTimeoutMillis: 10000,
     keepAlive: true,
     ssl: isLocal ? false : { ca: supabaseCa },

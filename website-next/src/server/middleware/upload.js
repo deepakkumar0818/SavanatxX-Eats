@@ -1,9 +1,13 @@
 import multer from "multer";
 import fs from "fs";
+import os from "os";
 import path from "path";
 
 // Outside src, so a new photo does not restart the website while developing
-export const uploadsDir = path.join(process.cwd(), "uploads");
+// Vercel only allows writing to its temporary folder; photos wait there until they are sent to Cloudinary
+export const uploadsDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), "uploads")
+  : path.join(process.cwd(), "uploads");
 const imagesDir = path.join(uploadsDir, "images");
 
 if (!fs.existsSync(imagesDir)) {

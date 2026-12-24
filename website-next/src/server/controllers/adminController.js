@@ -13,7 +13,7 @@ export const adminLogin = (req, res) => {
     if (!expected || expected.length < 8) {
         return res.json({
             success: false,
-            message: "Set ADMIN_PASSWORD (8 or more characters) in website-next/.env.local and restart the server."
+            message: "Set ADMIN_PASSWORD (8 or more characters) in website-next/.env.local, or in the settings of your hosting service, and restart the website."
         });
     }
 
