@@ -30,3 +30,16 @@
 .k-buttons .main { flex: 1; background: #166534; color: #fff; }
 .k-none { color: #9ca3af; text-align: center; padding: 16px; }
 @media (max-width: 800px) { .k-board { grid-template-columns: 1fr; } .kitchen-page header { flex-wrap: wrap; } }
+.kitchen-page select { min-height: 48px; font-size: 16px; border-radius: 10px; padding: 0 12px; background: #331a18; color: #fff; border: 1px solid #7a5b52; }
+.k-meta { font-size: 14px; color: #4b5563; margin-top: 4px; }
+.k-meta b { color: #b91c1c; }
+.kitchen-page article li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 0; }
+.kitchen-page article li small { display: block; font-size: 16px; color: #92400e; font-weight: 600; }
+.kitchen-page article li button { background: #e5e7eb; color: #1f2937; flex-shrink: 0; min-height: 44px; font-size: 14px; }
+.kitchen-page article li.ready button { background: #bbf7d0; }
+.kitchen-page .k-top h3 { overflow-wrap: anywhere; }
+
+.k-move { font-size: 14px; }
+.k-move summary { padding: 8px 0; cursor: pointer; }
+.k-move label { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; }
+.k-move select { min-height: 40px; padding: 4px 8px; border: 1px solid #bbb; border-radius: 8px; background: #fff; font-size: 14px; }

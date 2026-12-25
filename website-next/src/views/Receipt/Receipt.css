@@ -21,3 +21,8 @@
 .rate-send:hover { color: #fff; }
 .receipt-back { text-decoration: underline; padding: 8px; }
 @media print { .rate, .receipt-print, .receipt-back { display: none; } .receipt-page { background: #fff; } .receipt-card { box-shadow: none; } }
+.rate fieldset.small { display: flex; justify-content: space-between; align-items: center; }
+.rate fieldset.small legend { float: left; font-size: 16px; margin: 0; }
+.rate fieldset.small .stars { margin-left: auto; }
+.rate fieldset.small .stars label { font-size: 28px; }
+.receipt-shop { font-size: 14px; color: var(--text-secondary); margin-bottom: 12px; }

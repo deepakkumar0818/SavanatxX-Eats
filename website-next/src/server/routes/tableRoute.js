@@ -10,17 +10,17 @@ import {
     getTable
 } from "../controllers/tableController.js";
 
-import adminAuth from "../middleware/adminAuth.js";
+import { allow } from "../middleware/adminAuth.js";
 
 const tableRouter = express.Router();
 
 // Admin routes
-tableRouter.post("/add", adminAuth, addTable);
-tableRouter.get("/list", adminAuth, listTables);
-tableRouter.post("/status", adminAuth, updateTableStatus);
-tableRouter.post("/update", adminAuth, updateTable);
-tableRouter.post("/toggle", adminAuth, toggleTableActive);
-tableRouter.post("/delete", adminAuth, deleteTable);
+tableRouter.post("/add", allow("tables.manage"), addTable);
+tableRouter.get("/list", allow("tables.view"), listTables);
+tableRouter.post("/status", allow("tables.service"), updateTableStatus);
+tableRouter.post("/update", allow("tables.manage"), updateTable);
+tableRouter.post("/toggle", allow("tables.manage"), toggleTableActive);
+tableRouter.post("/delete", allow("tables.manage"), deleteTable);
 
 // User routes
 tableRouter.get("/available", getAvailableTables);

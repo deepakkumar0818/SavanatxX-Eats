@@ -309,6 +309,8 @@ const PlaceOrder = () => {
                                             <span>−{rupees(quote.pointsDiscount)}</span>
                                         </div>
                                     )}
+                                    {quote.deliveryCharge > 0 && <div className="calc-row"><span>Delivery charge</span><span>{rupees(quote.deliveryCharge)}</span></div>}
+                                    {quote.tax > 0 && <div className="calc-row"><span>GST{quote.taxIncluded && ' (included)'}</span><span>{rupees(quote.tax)}</span></div>}
                                     <div className="calc-row total">
                                         <span>Total</span>
                                         <span>{rupees(quote.total)}</span>

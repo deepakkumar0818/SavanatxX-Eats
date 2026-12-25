@@ -1,16 +1,16 @@
 import express from "express";
 
 import { addFood, listFood, removeFood, updateFoodStatus, listAvailableFood, updateFoodDetails } from "../controllers/foodController.js";
-import adminAuth from "../middleware/adminAuth.js";
+import { allow, again } from "../middleware/adminAuth.js";
 import upload from "../middleware/upload.js";
 
 const foodRouter = express.Router();
 
-foodRouter.post("/add", adminAuth, upload.single("image"), addFood);
+foodRouter.post("/add", allow("menu.manage"), upload.single("image"), again, addFood);
 foodRouter.get("/list", listFood);
 foodRouter.get("/available", listAvailableFood); // For user frontend - only available items
-foodRouter.post("/remove", adminAuth, removeFood);
-foodRouter.post("/status", adminAuth, updateFoodStatus); // Update item status
-foodRouter.post("/update", adminAuth, upload.single("image"), updateFoodDetails);
+foodRouter.post("/remove", allow("menu.manage"), removeFood);
+foodRouter.post("/status", allow("menu.manage"), updateFoodStatus); // Update item status
+foodRouter.post("/update", allow("menu.manage"), upload.single("image"), again, updateFoodDetails);
 
 export default foodRouter;

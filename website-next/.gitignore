@@ -4,6 +4,8 @@ out
 .env*
 !.env.example
 *.log
-src/server/db/setup.generated.sql
+src/server/db/*.generated.sql
 uploads/images/*
 !uploads/images/.gitkeep
+*.tsbuildinfo
+next-env.d.ts

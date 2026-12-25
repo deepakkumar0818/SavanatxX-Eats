@@ -1,12 +1,16 @@
 import crypto from "crypto";
-import { query, withTransaction } from "../config/db.js";
+import { forBranch, query, withTransaction } from "../config/db.js";
 import { oneOf } from "../db/defineTable.js";
-import { dineBills, dineOrders, dinePayments, diningTables, foods } from "../db/tables.js";
+import { dineBills, dineOrders, dinePayments, diningTables } from "../db/tables.js";
+import { happyHour } from "../erp/offers.ts";
+import {
+    addTicket, closeIfSettled, customerByPhone, lockBill, mustCoverPaid, openBill, readDishes, receiptUrl as receiptLink,
+    refreshBill, setItemStatus, takePayments
+} from "../erp/orders.ts";
 import { UserError } from "../utils/UserError.js";
 import { getRazorpay } from "../utils/razorpay.js";
 import { normalizePhone, notify } from "./whatsapp.js";
 
-const RATING_DELAY_MS = 20 * 60 * 1000;
 const MAX_OPEN_ORDERS_PER_TABLE = 30;
 
 export const randomToken = () => crypto.randomBytes(12).toString("base64url");
@@ -21,14 +25,11 @@ export async function findTable(token) {
 
 // ---------------------------------------------------------------- bills
 
-const summarize = (orders, payments) => {
-    const total = roundMoney(
-        orders.filter((o) => o.status !== "Cancelled").reduce((sum, o) => sum + o.total, 0)
-    );
+const summarize = (bill, orders, payments, refunded) => {
     const paidPayments = payments.filter((p) => p.status === "paid");
-    const paid = roundMoney(paidPayments.reduce((sum, p) => sum + p.amount, 0));
+    const paid = roundMoney(paidPayments.reduce((sum, p) => sum + p.amount, 0) - refunded);
     const tips = roundMoney(paidPayments.reduce((sum, p) => sum + p.tip, 0));
-    return { orders, payments, total, paid, tips, remaining: Math.max(roundMoney(total - paid), 0) };
+    return { ...bill, orders, payments, paid, tips, remaining: Math.max(roundMoney(bill.total - paid), 0) };
 };
 
 /** Orders, payments and totals for several bills, in the same order as the bills. */
@@ -37,52 +38,25 @@ export async function getBillSummaries(bills) {
     const billId = oneOf(bills.map((bill) => bill._id));
     const orders = await dineOrders.find({ billId }, { orderBy: "created_at, id" });
     const payments = await dinePayments.find({ billId }, { orderBy: "created_at, id" });
-    return bills.map(({ _id }) => summarize(
-        orders.filter((o) => o.billId === _id),
-        payments.filter((p) => p.billId === _id)
-    ));
+    const { rows: totals } = await query(
+        `select id, subtotal, discount, coupon_code as "couponCode", service_charge as "serviceCharge", delivery_charge as "deliveryCharge",
+                tax, tax_lines as "taxLines", prices_include_tax as "pricesIncludeTax", round_off as "roundOff", total,
+                invoice_number as "invoiceNumber", invoice_details as "invoiceDetails", order_number as "orderNumber",
+                coalesce((select sum(amount) from coterie.refunds r where r.bill_id = b.id and r.status <> 'failed'), 0) as refunded
+           from coterie.dine_bills b where id = any($1)`,
+        [bills.map((bill) => bill._id)]
+    );
+    return bills.map(({ _id }) => {
+        const { id: _, refunded, ...bill } = totals.find((t) => t.id === _id);
+        return summarize(
+            { ...bill, refunded }, orders.filter((o) => o.billId === _id), payments.filter((p) => p.billId === _id), refunded
+        );
+    });
 }
 
 export const getBillSummary = async (bill) => (await getBillSummaries([bill]))[0];
 
-/*
- * Everything that changes a bill first locks its table, so two phones or screens acting on the
- * same table take turns. Always lock in this order: table, bill, dishes.
- */
 const lockTable = (tableId) => query("select id from coterie.dining_tables where id = $1 for update", [tableId]);
-
-async function lockBill(billId) {
-    const { tableId } = (await dineBills.findById(billId)) || {};
-    if (tableId) await lockTable(tableId);
-    await query("select id from coterie.dine_bills where id = $1 for update", [String(billId ?? "")]);
-    return dineBills.findById(billId);
-}
-
-/** The table must be locked. */
-async function openBillFor(table, phone) {
-    const bill = await dineBills.findOne({ tableId: table._id, status: "open" });
-    if (!bill) {
-        return dineBills.create({
-            tableId: table._id, tableNumber: table.tableNumber, receiptToken: randomToken(), phone
-        });
-    }
-    return phone && !bill.phone ? dineBills.updateById(bill._id, { phone }) : bill;
-}
-
-/** Close the bill once nothing is left to pay. The bill must be locked. */
-async function closeBillIfSettled(bill) {
-    if (bill.status !== "open") return;
-    const { total, paid, remaining } = await getBillSummary(bill);
-    if (remaining > 0) return;
-
-    const now = new Date();
-    await dineBills.updateById(bill._id, total > 0 || paid > 0
-        ? { status: "paid", paidAt: now, ratingDueAt: new Date(now.getTime() + RATING_DELAY_MS) }
-        : { status: "void" });
-    if (bill.tableId) {
-        await diningTables.update({ _id: bill.tableId, status: "occupied" }, { status: "available" });
-    }
-}
 
 // ---------------------------------------------------------------- orders
 
@@ -91,41 +65,33 @@ function parseItems(rawItems) {
         throw new UserError("Please add at least one dish.");
     }
     const quantities = new Map();
-    for (const raw of rawItems) {
+    const items = rawItems.map((raw) => {
         const id = String(raw?.id ?? "");
         const quantity = Number(raw?.quantity);
         if (!/^[a-f\d]{24}$/i.test(id) || !Number.isInteger(quantity) || quantity < 1) {
             throw new UserError("Your order could not be read. Please try again.");
         }
         quantities.set(id, (quantities.get(id) || 0) + quantity);
-    }
+        const options = (Array.isArray(raw.options) ? raw.options : []).slice(0, 30)
+            .map((o) => ({ group: String(o?.group ?? ""), choice: String(o?.choice ?? "") }));
+        return { id, quantity, options, note: String(raw.note ?? "").slice(0, 200) };
+    });
     if ([...quantities.values()].some((quantity) => quantity > 20)) {
         throw new UserError("For more than 20 of one dish, please ask our staff.");
     }
-    return quantities;
+    return items;
 }
 
-/** Take the ordered portions from every dish that is counted. A dish that reaches 0 leaves the menu. */
-const takeStock = (lines) => query(
-    `update coterie.foods f
-        set stock = f.stock - l.quantity,
-            status = case when f.stock = l.quantity then 'out_of_stock' else f.status end
-       from unnest($1::text[], $2::int[]) as l (id, quantity)
-      where f.id = l.id and f.stock is not null`,
-    [lines.map((line) => line.foodId), lines.map((line) => line.quantity)]
-);
+export async function placeDineOrder(input) {
+    const table = await findTable(input.token);
+    return forBranch(table.branchId, () => placeAtTable(table, input));
+}
 
-const returnStock = (lines) => query(
-    `update coterie.foods f set stock = f.stock + l.quantity
-       from unnest($1::text[], $2::int[]) as l (id, quantity)
-      where f.id = l.id and f.stock is not null`,
-    [lines.map((line) => line.foodId), lines.map((line) => line.quantity)]
-);
-
-export async function placeDineOrder({ token, items, note, phone, requestId }) {
-    const table = await findTable(token);
+async function placeAtTable(scanned, { items, note, phone, requestId }) {
     const request = String(requestId || "");
     if (!/^[\w-]{8,64}$/.test(request)) throw new UserError("Please refresh the page and try again.");
+    // Tables pushed together share the bill of the first one
+    const table = scanned.mergedInto ? (await diningTables.findById(scanned.mergedInto)) ?? scanned : scanned;
     const isRepeat = () => dineOrders.findOne({ requestId: request, tableId: table._id });
 
     const previous = await isRepeat();
@@ -135,8 +101,7 @@ export async function placeDineOrder({ token, items, note, phone, requestId }) {
         throw new UserError("Please check the WhatsApp number.");
     }
     const guestPhone = normalizePhone(phone);
-    const quantities = parseItems(items);
-    const ids = [...quantities.keys()];
+    const wanted = parseItems(items);
 
     const { order, billPhone, repeated } = await withTransaction(async () => {
         await lockTable(table._id);
@@ -144,78 +109,74 @@ export async function placeDineOrder({ token, items, note, phone, requestId }) {
         const saved = await isRepeat();
         if (saved) return { order: saved, repeated: true };
 
-        const bill = await openBillFor(table, guestPhone);
-        if (await dineOrders.count({ billId: bill._id }) >= MAX_OPEN_ORDERS_PER_TABLE) {
+        let bill = await openTableBill(table, guestPhone, "qr");
+        if (await dineOrders.count({ billId: bill.id }) >= MAX_OPEN_ORDERS_PER_TABLE) {
             throw new UserError("Please ask our staff to add more to this table.");
         }
-
-        // Held until the order is saved, so the last portion is never sold twice
-        await query("select id from coterie.foods where id = any($1) order by id for update", [ids]);
-        const dishes = await foods.find({ _id: oneOf(ids) });
-        if (dishes.length !== quantities.size) {
-            throw new UserError("A dish in your order is no longer on the menu. Please refresh.");
-        }
-        for (const dish of dishes) {
-            const tooFew = dish.stock !== null && dish.stock < quantities.get(dish._id);
-            if (dish.status !== "available" || tooFew) {
-                throw new UserError(`Sorry, ${dish.name} just sold out or has too few left.`);
-            }
-        }
-
-        // Prices always come from the menu, never from the phone
-        const lines = dishes.map(({ _id, name, price }) => ({
-            foodId: _id, name, price, quantity: quantities.get(_id)
-        }));
-        const created = await dineOrders.create({
-            billId: bill._id,
-            tableId: table._id,
-            tableNumber: table.tableNumber,
-            items: lines,
-            note: String(note || "").trim().slice(0, 300),
-            total: roundMoney(lines.reduce((sum, line) => sum + line.price * line.quantity, 0)),
-            readyInMinutes: Math.max(...dishes.map((dish) => dish.prepMins)),
-            requestId: request
-        });
-        await takeStock(lines);
-        await diningTables.updateById(table._id, { status: "occupied" });
-        return { order: created, billPhone: bill.phone };
+        const added = await addTicket(bill, await readDishes(wanted, table.branchId), { source: "qr", note, requestId: request });
+        bill = added.bill;
+        return { order: await dineOrders.findById(added.ticket.id), billPhone: bill.phone };
     });
 
     if (!repeated) notify.orderReceived(guestPhone || billPhone, table.tableNumber, order.readyInMinutes);
     return order;
 }
 
-export async function setOrderStatus(orderId, status) {
-    if (!["New", "Cooking", "Ready", "Served", "Cancelled"].includes(status)) {
-        throw new UserError("Invalid status");
+/** The open bill of a table, started when there is none. The table must be locked. */
+export async function openTableBill(table, phone, channel, extra = {}) {
+    const { rows: [open] } = await query("select * from coterie.dine_bills where table_id = $1 and status = 'open' for update", [table._id]);
+    if (open && open.phone) return open;
+    const customer = phone ? await customerByPhone(phone, extra.customerName) : null;
+    if (open) {
+        if (!phone) return open;
+        return (await query(
+            `update coterie.dine_bills set phone = $2, customer_id = coalesce(customer_id, $3),
+                customer_name = case when customer_name = '' and $4 <> 'Guest' then $4 else customer_name end where id = $1 returning *`,
+            [open.id, phone, customer?.id ?? null, customer?.name ?? "Guest"]
+        )).rows[0];
     }
+    const bill = await openBill({
+        branchId: table.branchId, channel, orderType: "dine_in", table: { id: table._id, number: table.tableNumber },
+        phone, customerId: customer?.id, customerName: customer && customer.name !== "Guest" ? customer.name : "",
+        waiterId: table.waiterId, ...extra
+    });
+    const offer = await happyHour();
+    if (!offer) return bill;
+    return (await query("update coterie.dine_bills set coupon_id = $2, coupon_code = $3 where id = $1 returning *", [bill.id, offer.id, offer.code])).rows[0];
+}
+
+/** Moves a whole kitchen ticket. Dishes that are already further on stay where they are. */
+export async function setOrderStatus(orderId, status, who = null) {
+    const RANK = ["New", "Accepted", "Cooking", "Ready", "Served", "Cancelled"];
+    if (!RANK.includes(status)) throw new UserError("Invalid status");
     const found = await dineOrders.findById(orderId);
     if (!found) throw new UserError("Order not found");
 
     return withTransaction(async () => {
         const bill = await lockBill(found.billId);
-        const order = await dineOrders.findById(orderId); // as it is now that nobody else can change it
-        if (order.status === "Cancelled") throw new UserError("This order was cancelled");
-
+        const { rows: items } = await query(
+            "select * from coterie.order_items where ticket_id = $1 and status <> 'Cancelled' order by created_at, id", [found._id]
+        );
+        if (!items.length) throw new UserError("This order was cancelled");
+        const behind = items.filter((item) => RANK.indexOf(item.status) < RANK.indexOf(status));
+        const fresh = await setItemStatus(bill, behind.length ? behind : items, status, who, status === "Cancelled" ? "Cancelled by staff" : "");
         if (status === "Cancelled") {
-            const { total, paid } = await getBillSummary(bill);
-            if (total - order.total < paid) {
-                throw new UserError("Already paid. Refund it in Razorpay or in cash instead of cancelling.");
-            }
+            await mustCoverPaid(fresh);
+            await closeIfSettled(fresh);
         }
-        const updated = await dineOrders.updateById(order._id, { status });
-        if (status === "Cancelled") {
-            await closeBillIfSettled(bill);
-            if (order.status === "New") await returnStock(order.items);
-        }
-        return updated;
+        return dineOrders.findById(orderId);
     });
 }
 
 // ---------------------------------------------------------------- payments
 
-export async function startPayment({ token, ways, tip, phone }) {
-    const table = await findTable(token);
+export async function startPayment(input) {
+    const table = await findTable(input.token);
+    return forBranch(table.branchId, () => payAtTable(table, input));
+}
+
+async function payAtTable(scanned, { ways, tip, phone }) {
+    const table = scanned.mergedInto ? (await diningTables.findById(scanned.mergedInto)) ?? scanned : scanned;
     const bill = await dineBills.findOne({ tableId: table._id, status: "open" });
     if (!bill) throw new UserError("There is nothing to pay on this table.");
     const razorpay = getRazorpay();
@@ -246,55 +207,47 @@ export async function startPayment({ token, ways, tip, phone }) {
     return { order: razorpayOrder, key: process.env.RAZORPAY_KEY_ID, tableNumber: table.tableNumber };
 }
 
-export const receiptUrl = (bill) =>
-    `${(process.env.PUBLIC_STORE_URL || "http://localhost:5173").replace(/\/$/, "")}/receipt/${bill.receiptToken}`;
+export const receiptUrl = (bill) => receiptLink(bill.receiptToken);
 
 /** Record a confirmed Razorpay payment. The page and the webhook both call this; only the first counts. */
 export async function settleOnlinePayment(razorpayOrderId, paymentId) {
     const known = await dinePayments.findOne({ razorpayOrderId });
     if (!known) return null;
 
-    const { bill, payment } = await withTransaction(async () => {
-        const locked = await lockBill(known.billId);
-        const [settled] = await dinePayments.update(
-            { _id: known._id, status: "pending" },
-            { status: "paid", paymentId, paidAt: new Date() }
-        );
-        if (settled) await closeBillIfSettled(locked);
-        return { bill: locked, payment: settled };
+    return forBranch(known.branchId, async () => {
+        const payment = await withTransaction(async () => {
+            const locked = await lockBill(known.billId);
+            const [settled] = await dinePayments.update(
+                { _id: known._id, status: "pending" },
+                { status: "paid", paymentId, paidAt: new Date() }
+            );
+            if (settled) await closeIfSettled(await refreshBill(locked.id));
+            return settled;
+        });
+        const bill = await dineBills.findById(known.billId);
+        if (payment) {
+            notify.receipt(payment.phone || bill.phone, payment.amount + payment.tip, bill.tableNumber || bill.orderNumber, receiptUrl(bill));
+        }
+        return bill;
     });
-    if (payment) {
-        notify.receipt(payment.phone || bill.phone, payment.amount + payment.tip, bill.tableNumber, receiptUrl(bill));
-    }
-    return bill;
 }
 
-export async function settleInCash(billId) {
-    const { bill, remaining } = await withTransaction(async () => {
+export async function settleInCash(billId, who = null) {
+    await withTransaction(async () => {
         const locked = await lockBill(billId);
-        if (locked?.status !== "open") throw new UserError("This bill is already closed");
-        const summary = await getBillSummary(locked);
-        if (summary.remaining > 0) {
-            await dinePayments.create({
-                billId: locked._id, amount: summary.remaining, method: "cash", status: "paid", paidAt: new Date()
-            });
-        }
-        await closeBillIfSettled(locked);
-        return { bill: locked, remaining: summary.remaining };
+        if (locked.status !== "open") throw new UserError("This bill is already closed");
+        const { remaining } = await getBillSummary({ _id: locked.id });
+        if (remaining > 0) await takePayments(locked.id, [{ method: "cash", amount: remaining }], who);
+        else await closeIfSettled(await refreshBill(locked.id));
     });
-    if (remaining > 0) notify.receipt(bill.phone, remaining, bill.tableNumber, receiptUrl(bill));
 }
 
 // ---------------------------------------------------------------- ratings
 
-/**
- * Ratings of 1-3 alert the owner. The Google link goes to 4-5 ratings, or to everyone when
- * REVIEW_LINK_FOR_ALL=true (Google's policy forbids asking only happy guests for reviews).
- */
-export const googleLinkFor = (rating) =>
-    rating >= 4 || process.env.REVIEW_LINK_FOR_ALL === "true" ? process.env.GOOGLE_REVIEW_URL || "" : "";
+/** Every guest who rated gets the same Google link. Ratings of 1-3 also alert the owner. */
+export const googleLinkFor = () => process.env.GOOGLE_REVIEW_URL || "";
 
-export async function rateBill(bill, rawRating, rawComment = "") {
+export async function rateBill(bill, rawRating, rawComment = "", parts = {}) {
     const rating = Number(rawRating);
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new UserError("Please choose 1 to 5 stars.");
     const comment = String(rawComment || "").trim().slice(0, 500);
@@ -304,6 +257,13 @@ export async function rateBill(bill, rawRating, rawComment = "") {
         { rating, comment, ratedAt: new Date() }
     );
     if (!rated) throw new UserError("This visit has already been rated. Thank you!");
+    const part = (value) => (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 5 ? Number(value) : null);
+    await query(
+        `insert into coterie.feedback (branch_id, bill_id, customer_id, customer_name, phone, rating, food_rating, service_rating, comment, status)
+         select branch_id, id, customer_id, customer_name, phone, $2::int, $3, $4, $5, case when $2::int <= 3 then 'new' else 'resolved' end
+           from coterie.dine_bills where id = $1 on conflict (bill_id) do nothing`,
+        [bill._id, rating, part(parts.food), part(parts.service), comment]
+    );
     if (rating <= 3) notify.lowRating(rated.tableNumber, rating, comment);
     return rated;
 }

@@ -1,4 +1,5 @@
 import express from "express";
+import { limit } from "../utils/rateLimit.js";
 import { 
     createBooking, 
     listBookings, 
@@ -13,21 +14,21 @@ import {
     getRazorpayKey
 } from "../controllers/bookingPaymentController.js";
 
-import adminAuth from "../middleware/adminAuth.js";
+import { allow } from "../middleware/adminAuth.js";
 
 const bookingRouter = express.Router();
 
 // Create a new booking (public)
-bookingRouter.post("/create", createBooking);
+bookingRouter.post("/create", limit(60, 10), createBooking);
 
 // Get all bookings (admin)
-bookingRouter.get("/list", adminAuth, listBookings);
+bookingRouter.get("/list", allow("reservations.view"), listBookings);
 
 // Update booking status (admin)
-bookingRouter.post("/status", adminAuth, updateBookingStatus);
+bookingRouter.post("/status", allow("reservations.manage"), updateBookingStatus);
 
 // Delete a booking (admin)
-bookingRouter.post("/delete", adminAuth, deleteBooking);
+bookingRouter.post("/delete", allow("reservations.manage"), deleteBooking);
 
 // A guest's own bookings, by email and phone together
 bookingRouter.post("/user-bookings", getUserBookings);

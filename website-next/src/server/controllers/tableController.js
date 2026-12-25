@@ -1,8 +1,11 @@
 import { between, gte, not, oneOf } from "../db/defineTable.js";
 import { bookings, diningTables } from "../db/tables.js";
+import { query as sql } from "../config/db.js";
+import { audit } from "../erp/http.ts";
+import { bookingTimes } from "../erp/reservations.ts";
 import { wholeDay } from "../utils/time.js";
 
-const ACTIVE = oneOf(['Pending', 'Confirmed']);
+const ACTIVE = oneOf(['Pending', 'Confirmed', 'Seated']);
 
 // Add new table
 const addTable = async (req, res) => {
@@ -66,7 +69,9 @@ const listTables = async (req, res) => {
                 time: b.time,
                 guests: b.guests,
                 name: b.name,
-                status: b.status
+                status: b.status,
+                startsAt: b.startsAt,
+                endsAt: b.endsAt
             }));
             
             // Upcoming bookings count
@@ -74,13 +79,10 @@ const listTables = async (req, res) => {
                 b.tableId === table._id
             ).length;
             
-            // Check if table is booked right now (within 2 hours of current time)
-            const now = new Date();
-            const currentHour = now.getHours();
-            tableObj.isCurrentlyBooked = tableObj.todayBookings.some(b => {
-                const bookingHour = parseInt(b.time.split(':')[0]);
-                return Math.abs(currentHour - bookingHour) <= 2;
-            });
+            // Booked right now, or within the next hour
+            const now = Date.now();
+            tableObj.isCurrentlyBooked = tableObj.todayBookings.some(b =>
+                b.startsAt && new Date(b.startsAt).getTime() - 60 * 60 * 1000 <= now && new Date(b.endsAt).getTime() > now);
             
             return tableObj;
         });
@@ -108,14 +110,13 @@ const getAvailableTables = async (req, res) => {
         // If date and time provided, check for existing bookings
         if (date && time) {
             // Get bookings for that date and time
-            const existingBookings = await bookings.find({
-                date: between(...wholeDay(date)), time: String(time), status: ACTIVE
-            });
-
-            // Get booked table IDs
-            const bookedTableIds = existingBookings
-                .filter(b => b.tableId)
-                .map(b => b.tableId);
+            const { startsAt, endsAt } = await bookingTimes(date, time);
+            const { rows } = await sql(
+                `select table_id from coterie.bookings
+                  where table_id is not null and status in ('Pending', 'Confirmed', 'Seated') and starts_at < $2 and ends_at > $1`,
+                [startsAt, endsAt]
+            );
+            const bookedTableIds = rows.map(b => b.table_id);
 
             // Filter out booked tables and maintenance tables
             const availableTables = tables.filter(table => 
@@ -144,7 +145,7 @@ const updateTableStatus = async (req, res) => {
             return res.json({ success: false, message: "Table ID and status are required" });
         }
 
-        const validStatuses = ['available', 'occupied', 'reserved', 'maintenance'];
+        const validStatuses = ['available', 'occupied', 'reserved', 'cleaning', 'maintenance'];
         if (!validStatuses.includes(status)) {
             return res.json({ success: false, message: "Invalid status" });
         }
@@ -218,6 +219,7 @@ const deleteTable = async (req, res) => {
             return res.json({ success: false, message: "Table not found" });
         }
 
+        await audit(req.staff, "Deleted a table", "table", tableId, { number: table.tableNumber });
         console.log("Table deleted:", table.tableNumber);
         res.json({ success: true, message: "Table deleted successfully" });
     } catch (error) {

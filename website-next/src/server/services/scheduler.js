@@ -1,6 +1,7 @@
 import { query } from "../config/db.js";
 import { jobRuns } from "../db/tables.js";
 import { localDateKey, localHour, startOfLocalDay } from "../utils/time.js";
+import { runErpJobs, todayTotals } from "../erp/jobs.ts";
 import { notify } from "./whatsapp.js";
 
 const REPORT_HOUR = 23;
@@ -10,10 +11,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export async function getTodaySales(now = new Date()) {
     const since = startOfLocalDay(now);
     const [orders, sales] = await Promise.all([
-        query("select count(*) from coterie.dine_orders where created_at >= $1 and status <> 'Cancelled'", [since]),
+        query("select count(*) from coterie.dine_orders where created_at >= $1 and status <> 'Cancelled' and source <> 'website'", [since]),
         query(
             `select coalesce(sum(amount), 0) as total, coalesce(sum(tip), 0) as tips
-               from coterie.dine_payments where status = 'paid' and paid_at >= $1`,
+               from coterie.dine_payments p where status = 'paid' and paid_at >= $1
+                and exists (select 1 from coterie.dine_bills b where b.id = p.bill_id and b.web_order_id is null)`,
             [since]
         )
     ]);
@@ -38,17 +40,21 @@ async function askForRatings(now) {
     }
 }
 
+/** After 11 PM. If the server only wakes up after midnight, the day that just ended is reported until 6 AM. */
 async function sendDailyReport(now) {
-    if (localHour(now) < REPORT_HOUR) return;
-    const claimed = await jobRuns.create({ _id: `daily-report-${localDateKey(now)}` }, { skipDuplicate: true });
-    if (!claimed) return; // already sent today
-    const { orders, total } = await getTodaySales(now);
+    const hour = localHour(now);
+    if (hour < REPORT_HOUR && hour >= 6) return;
+    const day = hour >= REPORT_HOUR ? now : new Date(now.getTime() - DAY_MS);
+    const claimed = await jobRuns.create({ _id: `daily-report-${localDateKey(day)}` }, { skipDuplicate: true });
+    if (!claimed) return; // already sent
+    const { orders, total } = await todayTotals(startOfLocalDay(day));
     await notify.dailyReport(orders, total);
 }
 
 export async function runJobs(now = new Date()) {
     await askForRatings(now);
     await sendDailyReport(now);
+    await runErpJobs(now);
 }
 
 export function startScheduler() {

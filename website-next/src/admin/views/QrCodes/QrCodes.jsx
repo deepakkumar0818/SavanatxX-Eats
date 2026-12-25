@@ -5,18 +5,22 @@ import axios from 'axios'
 import QRCode from 'qrcode'
 import { toast } from 'react-toastify'
 import './QrCodes.css'
-import { API_URL, STORE_URL } from '../../config'
+import { API_URL, STORE_URL, onlyThisComputer } from '../../config'
 
 const KEY = 'qr-store-url'
 
 const QrCodes = () => {
   const [tables, setTables] = useState(null)
   const [codes, setCodes] = useState({})
-  const [address, setAddress] = useState(() => localStorage.getItem(KEY) || STORE_URL)
+  const [address, setAddress] = useState(() => {
+    const saved = localStorage.getItem(KEY)
+    return saved && !onlyThisComputer(saved) ? saved : STORE_URL
+  })
 
   const base = address.trim().replace(/\/+$/, '')
-  const valid = /^https?:\/\/[^\s/]+/.test(base)
-  const local = /^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(base)
+  const unreachable = onlyThisComputer(base)
+  const valid = /^https?:\/\/[^\s/]+/.test(base) && !unreachable
+  const local = /^https?:\/\/(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(base)
 
   const load = useCallback(async () => {
     try {
@@ -60,9 +64,9 @@ const QrCodes = () => {
         <label>Address of your customer website
           <input type='url' value={address} onChange={(e) => setAddress(e.target.value)} />
         </label>
-        {!valid && <p role='alert'>Enter a full address starting with https://</p>}
+        {!valid && <p role='alert'>{unreachable ? 'A phone cannot open this address, it only works on this computer. Enter the live website address.' : 'Enter a full address starting with https://'}</p>}
         {valid && local && (
-          <p role='alert'>This is a test address. It does not work for guests. Enter the live website address before printing.</p>
+          <p role='alert'>This is a test address. It only works on phones on the same Wi-Fi. Enter the live website address before printing.</p>
         )}
         <button type='button' className='btn btn-primary' disabled={!valid || !tables?.length} onClick={() => window.print()}>Print all</button>
       </div>

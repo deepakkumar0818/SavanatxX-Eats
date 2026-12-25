@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import axios from 'axios';
 import { StoreContext } from '../context/storeContext.js';
 
-const FINISHED = ['Delivered', 'Payment Failed'];
+const FINISHED = ['Delivered', 'Payment Failed', 'Cancelled'];
 
 /** One of the customer's own orders, refreshed every 20 seconds until it is delivered. */
 export const useOrder = (orderId) => {

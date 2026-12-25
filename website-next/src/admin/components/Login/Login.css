@@ -4,3 +4,4 @@
 .login-page h1 { font-size: 24px; color: var(--dark); }
 .login-page input { padding: 12px 14px; font-size: 16px; border: 1.5px solid var(--gray-400); border-radius: 10px; }
 .login-page p { color: #b91c1c; font-size: 14px; }
+.login-page small { color: #6b5a57; font-size: 13px; }

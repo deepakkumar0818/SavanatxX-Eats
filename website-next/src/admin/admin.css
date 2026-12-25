@@ -162,19 +162,16 @@ hr {
 /* Responsive */
 @media screen and (max-width: 900px) {
   :root {
-    --sidebar-width: 80px;
+    --sidebar-width: 0px;
   }
   
   .main-content {
+    margin-left: 0;
     padding: 20px;
   }
 }
 
 @media screen and (max-width: 600px) {
-  :root {
-    --sidebar-width: 60px;
-  }
-  
   .main-content {
     padding: 12px;
   }

@@ -1,10 +1,12 @@
 import { unstable_cache } from 'next/cache';
+import { LOYALTY } from '../server/config/offers.js';
 import { foods } from '../server/db/tables.js';
-import { publicDish } from '../server/services/menu.js';
+import { publicOffers } from '../server/erp/offers.ts';
+import { onWebsite, publicDish } from '../server/services/menu.js';
 
 // Kept for a minute, so the database is not asked again for every visitor
 const loadMenu = unstable_cache(
-  async () => JSON.parse(JSON.stringify((await foods.find({}, { orderBy: 'created_at, id' })).map(publicDish))),
+  async () => JSON.parse(JSON.stringify((await foods.find({}, { orderBy: 'created_at, id' })).filter(onWebsite).map(publicDish))),
   ['menu-2'],
   { revalidate: 60 },
 );
@@ -16,5 +18,17 @@ export async function getMenu() {
   } catch (error) {
     console.error('Could not load the menu:', error.message);
     return [];
+  }
+}
+
+const loadOffers = unstable_cache(async () => JSON.parse(JSON.stringify(await publicOffers())), ['offers'], { revalidate: 60 });
+
+/** Coupons and loyalty rules from the staff screens. No coupons without a database. */
+export async function getOffers() {
+  try {
+    return await loadOffers();
+  } catch (error) {
+    console.error('Could not load the offers:', error.message);
+    return { coupons: [], loyalty: LOYALTY };
   }
 }

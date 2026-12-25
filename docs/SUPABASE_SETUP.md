@@ -24,6 +24,7 @@ To see the data in Supabase, open **Table Editor** and change the schema from `p
 
 ## Good to know
 
+- A database that is already in use is upgraded differently: see [DEPLOYMENT.md](DEPLOYMENT.md).
 - Do not add `coterie` to **Exposed schemas** in the Supabase API settings. Only the website's server should
   reach this data.
 - `npm run db:export` saves the current dishes and tables back to the two JSON files.

@@ -15,8 +15,7 @@ const code = (id) => `#${id.slice(-8).toUpperCase()}`
 const GROUPS = [
   { key: 'dishes', title: 'Dishes', show: (x) => [x.name, `${categoryLabel(x.category)} · ${rupees(x.price)}`, x.status.replaceAll('_', ' '), `/admin/list?search=${encodeURIComponent(x.name)}`] },
   { key: 'orders', title: 'Delivery orders', show: (x) => [`${code(x._id)} · ${x.name}`, `${day(x.date)} · ${rupees(x.amount)} · ${x.phone}`, x.status, `/admin/orders?find=${x._id}`] },
-  // Finished table orders have no page of their own, so they are shown without a link
-  { key: 'tableOrders', title: 'Table orders', show: (x) => [`${code(x._id)} · Table ${x.tableNumber}`, `${day(x.date)} · ${rupees(x.total)}`, x.status, ['New', 'Cooking', 'Ready'].includes(x.status) && '/admin/kitchen'] },
+  { key: 'tableOrders', title: 'Table orders', show: (x) => [`${code(x._id)} · Table ${x.tableNumber}`, `${day(x.date)} · ${rupees(x.total)}`, x.status, `/admin/orders?find=${x._id}`] },
   { key: 'tables', title: 'Tables', show: (x) => [`Table ${x.tableNumber}${x.tableName && ` · ${x.tableName}`}`, `${x.capacity} seats`, x.status, `/admin/tables?find=${x._id}`] },
   { key: 'bookings', title: 'Bookings', show: (x) => [x.name, `${day(x.date)}, ${x.time} · ${x.guests} guests${x.tableNumber && ` · Table ${x.tableNumber}`} · ${x.phone}`, x.status, `/admin/bookings?find=${x._id}`] },
 ]

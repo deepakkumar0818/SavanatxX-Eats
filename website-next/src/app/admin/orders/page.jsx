@@ -1,7 +1,6 @@
-import Orders from '../../../admin/views/Orders/Orders'
-import { API_URL } from '../../../admin/config'
+import Orders from '../../../admin/erp/Orders'
 
 export default async function Page({ searchParams }) {
   const { find } = await searchParams
-  return <Orders key={String(find)} url={API_URL} find={find && String(find)} />
+  return <Orders key={String(find)} find={find && String(find)} />
 }

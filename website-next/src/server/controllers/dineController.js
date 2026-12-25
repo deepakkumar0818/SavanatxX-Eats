@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { query } from "../config/db.js";
+import { forBranch, query } from "../config/db.js";
 import { gte, not, oneOf } from "../db/defineTable.js";
 import { dineBills, dineOrders, diningTables, foods, waiterCalls } from "../db/tables.js";
 import {
@@ -8,7 +8,7 @@ import {
 } from "../services/dineIn.js";
 import { settleAnyPayment } from "../services/payments.js";
 import { getTodaySales } from "../services/scheduler.js";
-import { notify, sendText } from "../services/whatsapp.js";
+import { notify, recordDelivery, sendText } from "../services/whatsapp.js";
 import { startOfLocalDay } from "../utils/time.js";
 import { UserError } from "../utils/UserError.js";
 
@@ -27,8 +27,11 @@ const publicOrder = ({ _id, items, note, total, status, readyInMinutes, createdA
     ({ _id, items, note, total, status, readyInMinutes, createdAt });
 
 const menuDish = ({
-    _id, name, description, price, image, category, isVeg, spice, allergens, prepMins, stock
-}) => ({ _id, name, description, price, image, category, isVeg, spice, allergens, prepMins, stock });
+    _id, name, description, price, image, category, isVeg, spice, allergens, prepMins, stock, options
+}) => ({ _id, name, description, price, image, category, isVeg, spice, allergens, prepMins, stock, options });
+
+const publicMoney = ({ subtotal, discount, couponCode, serviceCharge, deliveryCharge, tax, taxLines, pricesIncludeTax, roundOff, total }) =>
+    ({ subtotal, discount, couponCode, serviceCharge, deliveryCharge, tax, taxLines, pricesIncludeTax, roundOff, total });
 
 const signaturesMatch = (expected, received) => {
     const a = Buffer.from(expected);
@@ -44,17 +47,17 @@ export const getTableMenu = handle(async (req) => {
     const table = await findTable(req.params.token);
     const [menu, bill, call] = await Promise.all([
         foods.find({ status: "available", stock: not(0) }, { orderBy: "created_at, id" }),
-        dineBills.findOne({ tableId: table._id, status: "open" }),
+        dineBills.findOne({ tableId: table.mergedInto || table._id, status: "open" }),
         waiterCalls.findOne({ tableId: table._id, status: "open" })
     ]);
     let openBill = null;
     if (bill) {
-        const { orders, total, paid, remaining } = await getBillSummary(bill);
-        openBill = { orders: orders.map(publicOrder), total, paid, remaining, receiptToken: bill.receiptToken };
+        const { orders, paid, remaining, ...money } = await getBillSummary(bill);
+        openBill = { ...publicMoney(money), orders: orders.map(publicOrder), paid, remaining, receiptToken: bill.receiptToken };
     }
     return {
         table: { number: table.tableNumber, name: table.tableName },
-        menu: menu.map(menuDish),
+        menu: menu.filter((dish) => !dish.branchId || dish.branchId === table.branchId).map(menuDish),
         bill: openBill,
         waiterCalled: Boolean(call)
     };
@@ -64,11 +67,12 @@ export const createDineOrder = handle(async (req) => ({ order: publicOrder(await
 
 export const callWaiter = handle(async (req) => {
     const table = await findTable(req.body.token);
-    const call = await waiterCalls.create(
-        { tableId: table._id, tableNumber: table.tableNumber },
+    const wantsBill = req.body.reason === "bill";
+    const call = await forBranch(table.branchId, () => waiterCalls.create(
+        { tableId: table._id, tableNumber: table.tableNumber, reason: wantsBill ? "bill" : "help" },
         { skipDuplicate: true } // already called: staff know
-    );
-    if (call) notify.tableNeedsHelp(table.tableNumber);
+    ));
+    if (call) notify.tableNeedsHelp(wantsBill ? `${table.tableNumber} (bill)` : table.tableNumber);
     return {};
 });
 
@@ -93,7 +97,7 @@ const findReceipt = async (receiptToken) => {
 
 export const getReceipt = handle(async (req) => {
     const bill = await findReceipt(req.params.receiptToken);
-    const { orders, payments, total, paid, tips, remaining } = await getBillSummary(bill);
+    const { orders, payments, paid, tips, remaining, refunded, invoiceNumber, invoiceDetails, orderNumber, ...money } = await getBillSummary(bill);
     return {
         receipt: {
             tableNumber: bill.tableNumber,
@@ -102,17 +106,17 @@ export const getReceipt = handle(async (req) => {
             orders: orders.filter((o) => o.status !== "Cancelled").map(publicOrder),
             payments: payments.filter((p) => p.status === "paid")
                 .map(({ amount, tip, method, paidAt }) => ({ amount, tip, method, paidAt })),
-            total, paid, tips, remaining,
+            ...publicMoney(money), paid, tips, remaining, refunded, orderNumber, invoiceNumber, invoiceDetails,
             rating: bill.rating,
-            googleReviewUrl: bill.rating ? googleLinkFor(bill.rating) : ""
+            googleReviewUrl: bill.rating ? googleLinkFor() : ""
         }
     };
 });
 
 export const rateVisit = handle(async (req) => {
     const bill = await findReceipt(req.body.receiptToken);
-    const rated = await rateBill(bill, req.body.rating, req.body.comment);
-    return { googleReviewUrl: googleLinkFor(rated.rating) };
+    await rateBill(bill, req.body.rating, req.body.comment, { food: req.body.foodRating, service: req.body.serviceRating });
+    return { googleReviewUrl: googleLinkFor() };
 });
 
 // ---------------------------------------------------------------- webhooks
@@ -156,7 +160,7 @@ async function handleGuestReply(phone, text) {
         );
         if (!bill) return;
         const { rating, comment } = await rateBill(bill, match[1], match[2]);
-        const link = googleLinkFor(rating);
+        const link = googleLinkFor();
         const lines = [rating >= 4
             ? "Thank you!"
             : `Sorry your meal was not perfect. The owner has been told.${comment ? "" : " Reply to tell us what went wrong."}`];
@@ -187,8 +191,9 @@ export const whatsappWebhook = async (req, res) => {
     }
     res.sendStatus(200);
     try {
-        const messages = (req.body.entry || [])
-            .flatMap((entry) => entry.changes || [])
+        const changes = (req.body.entry || []).flatMap((entry) => entry.changes || []);
+        for (const status of changes.flatMap((change) => change.value?.statuses || [])) await recordDelivery(status);
+        const messages = changes
             .flatMap((change) => change.value?.messages || []);
         for (const message of messages) {
             if (message.type === "text") await handleGuestReply(String(message.from), String(message.text?.body || ""));
@@ -209,7 +214,12 @@ export const getKitchen = handle(async () => {
 });
 
 export const updateDineOrder = handle(async (req) => {
-    await setOrderStatus(req.body.orderId, req.body.status);
+    const { staff } = req;
+    const has = (permission) => staff.permissions === "*" || staff.permissions.has(permission);
+    if (req.body.status === "Cancelled" ? !has("orders.cancel") : !has("kitchen.update") && !(req.body.status === "Served" && has("tables.service"))) {
+        throw new UserError("Your role does not allow this. Ask the owner or manager.");
+    }
+    await setOrderStatus(req.body.orderId, req.body.status, staff);
     return {};
 });
 
@@ -219,14 +229,14 @@ export const finishCall = handle(async (req) => {
 });
 
 export const payInCash = handle(async (req) => {
-    await settleInCash(req.body.billId);
+    await settleInCash(req.body.billId, req.staff);
     return {};
 });
 
 export const getDashboard = handle(async () => {
     const since = startOfLocalDay();
     const [openBills, calls, today, delivery, stock, ratings, tables] = await Promise.all([
-        dineBills.find({ status: "open" }, { orderBy: "created_at" }),
+        dineBills.find({ status: "open", tableId: not(null) }, { orderBy: "created_at" }),
         waiterCalls.find({ status: "open" }, { orderBy: "created_at" }),
         getTodaySales(),
         query(

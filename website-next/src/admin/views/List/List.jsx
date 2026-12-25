@@ -18,7 +18,7 @@ const List = ({ url, search = '' }) => {
   const fetchList = async () => {
     setLoading(true)
     try {
-      const response = await axios.get(`${url}/api/food/list`)
+      const response = await axios.get(`${url}/api/food/list?all=1`)
       if(response.data.success){
         setList(response.data.data)
       } else {
@@ -52,6 +52,10 @@ const List = ({ url, search = '' }) => {
       prepMins: item.prepMins ?? 15,
       stock: item.stock ?? '',
       savedStock: item.stock ?? '',
+      taxRate: item.taxRate ?? '',
+      stationId: item.stationId ?? '',
+      branchId: item.branchId ?? '',
+      options: item.options || [],
     })
     editDialog.current.showModal()
   }
@@ -59,9 +63,10 @@ const List = ({ url, search = '' }) => {
   const saveEdit = async (e) => {
     e.preventDefault()
     // Stock may have changed through orders while this form was open, so only send it if edited
-    const { savedStock, stock, image, photo, ...dish } = editing
+    const { savedStock, stock, image, photo, options, ...dish } = editing
     const body = new FormData()
     for (const [field, value] of Object.entries(dish)) body.append(field, value)
+    body.append('options', JSON.stringify(options))
     if (String(stock) !== String(savedStock)) body.append('stock', stock)
     if (photo) body.append('image', photo)
     setSaving(true)

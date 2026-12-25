@@ -7,12 +7,15 @@
     "build": "next build",
     "start": "next start -p 5173",
     "lint": "eslint .",
-    "test": "node --test \"tests/*.test.mjs\"",
-    "db:setup": "node src/server/scripts/dbSetup.js",
-    "db:import": "node src/server/scripts/dbImport.js",
-    "db:export": "node src/server/scripts/dbExport.js",
-    "seed:admin": "node src/server/scripts/seedAdminDemo.js",
-    "seed:admin:force": "node src/server/scripts/seedAdminDemo.js --force"
+    "test": "node --experimental-strip-types --no-warnings --test tests/website.test.mjs",
+    "test:flows": "node --experimental-strip-types --no-warnings --test tests/flows.test.mjs",
+    "db:setup": "node --experimental-strip-types --no-warnings src/server/scripts/dbSetup.js",
+    "db:import": "node --experimental-strip-types --no-warnings src/server/scripts/dbImport.js",
+    "db:export": "node --experimental-strip-types --no-warnings src/server/scripts/dbExport.js",
+    "seed:admin": "node --experimental-strip-types --no-warnings src/server/scripts/seedAdminDemo.js",
+    "seed:admin:force": "node --experimental-strip-types --no-warnings src/server/scripts/seedAdminDemo.js --force",
+    "typecheck": "tsc --noEmit",
+    "db:upgrade": "node src/server/scripts/dbUpgrade.js"
   },
   "dependencies": {
     "axios": "^1.23.0",
@@ -23,16 +26,25 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
     "next": "^16.5.3",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "razorpay": "^2.9.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-toastify": "^11.2.0",
-    "validator": "^13.12.0"
+    "validator": "^13.12.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pdfkit": "^0.17.7",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.5.3"
+    "eslint-config-next": "^16.5.3",
+    "typescript": "^6.0.3"
   }
 }

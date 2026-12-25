@@ -43,6 +43,10 @@ const Add = ({url}) => {
     form.append("allergens", details.allergens.join(","));
     form.append("prepMins", details.prepMins);
     form.append("stock", details.stock);
+    form.append("taxRate", details.taxRate);
+    form.append("stationId", details.stationId);
+    form.append("branchId", details.branchId);
+    form.append("options", JSON.stringify(details.options));
 
     try {
       const response = await axios.post(`${url}/api/food/add`, form);

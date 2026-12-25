@@ -1,15 +1,7 @@
-import jwt from "jsonwebtoken";
-import { getJwtSecret } from "../config/jwtSecret.js";
+import { allow } from "../erp/staff.ts";
 
-/** Only signed-in staff may continue. */
-const adminAuth = (req, res, next) => {
-    try {
-        const payload = jwt.verify(String(req.headers.token || ""), getJwtSecret());
-        if (payload.role === "admin") return next();
-    } catch {
-        /* handled below */
-    }
-    res.status(401).json({ success: false, message: "Please sign in to the admin panel." });
-};
+/** Only signed-in staff with this permission may continue: adminAuth("menu.manage"). */
+export { allow, again } from "../erp/staff.ts";
 
-export default adminAuth;
+/** Any signed-in staff member. */
+export default allow();

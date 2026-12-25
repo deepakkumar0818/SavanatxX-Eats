@@ -3,7 +3,7 @@
 Set up the database first: see [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
 
 Guests scan the QR on their table, order, call a waiter, pay and rate from their phone.
-Staff open `/admin` on the website: **Dashboard**, **Kitchen Screen** and **Table QR Codes**.
+Staff open `/admin` on the website. All modules are described in [MODULE_DOCUMENTATION.md](MODULE_DOCUMENTATION.md).
 
 All settings below go in `website-next/.env.local`. Restart the website after changing them.
 
@@ -13,7 +13,7 @@ All settings below go in `website-next/.env.local`. Restart the website after ch
 ADMIN_PASSWORD=choose-a-long-password
 ```
 
-The admin pages do not open without it. A device stays signed in for 30 days.
+It is for the first sign-in. As soon as an owner has a login under **Staff**, this password stops working.
 To sign out every device, change `JWT_SECRET` (this also signs out customers).
 
 ## 2. Website address
@@ -33,14 +33,14 @@ network address (for example `http://192.168.1.5:5173/admin`), and scan a code f
 
 ## 3. Menu and tables
 
-1. In **Manage Tables**, add every table.
-2. In **Menu Items**, press **Edit** on each dish and set spice level, allergens, minutes to
-   prepare and portions in stock. Leave stock empty for dishes you do not count.
-3. In **Table QR Codes**, enter the live website address and print. Codes printed with a test
+1. In **Manage tables**, add every table.
+2. In **Dishes**, press **Edit** on each dish and set spice level, allergens, minutes to
+   prepare, sizes and extras, and portions in stock. Leave stock empty for dishes you do not count.
+3. In **Table QR codes**, enter the live website address and print. Codes printed with a test
    address will not work for guests.
 
-A dish leaves the menu by itself when its stock reaches 0. Restock it on the Dashboard.
-Only table orders reduce stock. Website delivery orders do not.
+A dish leaves the menu by itself when its stock reaches 0. Restock it under **Live tables**.
+Ingredients are separate: they are counted under **Stock** and leave it by the recipes.
 
 ## 4. Razorpay
 
@@ -81,28 +81,30 @@ variables must match exactly.
 | `meal_rating` | How was your meal? Reply with 1 to 5. |
 | `low_rating_alert` | Table {{1}} rated {{2}}/5. Comment: {{3}} Please follow up. |
 | `daily_report` | Today: {{1}} orders, Rs {{2}} sales. |
+| `order_accepted` | Your order {{1}} is accepted. |
+| `order_ready` | Your order {{1}} is ready. |
+| `booking_confirmed` | Hello {{1}}, your table is booked for {{2}} at {{3}}. |
+| `booking_reminder` | Hello {{1}}, we look forward to seeing you on {{2}} at {{3}}. |
+| `payment_reminder` | A payment of Rs {{1}} is due for {{2}}. |
+| `low_stock_alert` | Running low: {{1}}. |
+
+Which of the newer ones are sent can be switched off under **Settings**. A campaign uses a marketing template of your own, without
+variables, and only reaches customers who agreed.
 
 Templates are needed because a guest who types a number on the menu page has not messaged the
 restaurant first, and WhatsApp only allows free text within 24 hours of a guest's message.
 
 ## 6. Google reviews
 
-By default only ratings of 4 and 5 receive the Google link. **Google's policy does not allow
-asking only happy customers for reviews**, and it can remove reviews because of it. To send
-the link to everyone, which is the safer choice, set:
-
-```
-REVIEW_LINK_FOR_ALL=true
-```
-
-The owner still gets a private alert for ratings of 1 to 3.
+Set `GOOGLE_REVIEW_URL`. Every guest who rates gets the same link, whatever the rating, because Google does not allow asking
+only happy customers. Ratings of 1 to 3 also reach the owner by WhatsApp and appear under **Feedback**.
 
 ## 7. Good to know
 
-- The rating question (20 minutes after payment) and the 11 PM report are sent by the website's
-  server, so it must be running at that time. Use hosting that keeps `npm start` running all day.
-- The daily report counts table orders. Delivery sales are shown separately on the Dashboard.
+- The rating question (20 minutes after payment) and the 11 PM report are timed jobs. How they run on Vercel is in
+  [DEPLOYMENT.md](DEPLOYMENT.md).
+- The daily report counts orders and money of every channel, less refunds.
 - On the kitchen screen, tap **Turn on sound** once each time the page is opened.
-- If two guests both pay the full bill at the same moment, both payments go through. Refund one
-  in the Razorpay dashboard.
+- If two guests both pay the full bill at the same moment, both payments go through. Give one back
+  with **Refund** in the order.
 - If a table's link has been shared outside the restaurant, press **New QR** and print it again.

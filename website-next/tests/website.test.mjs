@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { restaurant } from '../src/config/restaurant.js';
-import { COUPONS, OFFERS } from '../src/server/config/offers.js';
+import { LOYALTY } from '../src/server/config/offers.js';
+import { calculateBill } from '../src/server/erp/money.ts';
 import { publicDish } from '../src/server/services/menu.js';
 import { DISH_CATEGORIES, categoryLabel, cleanCategory, isSameCategory } from '../src/utils/category.js';
 import { TIME_SLOTS, bookingSlots } from '../src/utils/timeSlots.js';
@@ -34,8 +35,17 @@ test('visitors never get ratings, bestseller marks or offer labels that are not 
   assert.equal(dish.rating, 4.8);
 });
 
-test('the coupons shown are exactly the ones the server accepts', () => {
-  assert.deepEqual(OFFERS.coupons.map(({ code }) => code), COUPONS.map(({ code }) => code));
+test('loyalty levels start at 0 and go up', () => {
+  assert.equal(LOYALTY.levels[0].from, 0);
+  for (let n = 1; n < LOYALTY.levels.length; n++) assert.ok(LOYALTY.levels[n].from > LOYALTY.levels[n - 1].from);
+});
+
+test('a bill adds up: discount first, then GST, for prices without and with GST', () => {
+  const items = [{ quantity: 2, unitPrice: 100, taxRate: 5 }];
+  const plain = calculateBill(items, { discountFlat: 20 });
+  assert.deepEqual([plain.subtotal, plain.discount, plain.tax, plain.total], [200, 20, 9, 189]);
+  const included = calculateBill([{ quantity: 1, unitPrice: 105, taxRate: 5 }], { pricesIncludeTax: true });
+  assert.deepEqual([included.tax, included.total], [5, 105]);
 });
 
 test('social links are empty or a real page, never only the front page', () => {

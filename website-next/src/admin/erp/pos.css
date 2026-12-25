@@ -1,0 +1,69 @@
+.pos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 18px; align-items: start; }
+.pos-menu { display: grid; gap: 12px; min-width: 0; }
+.pos-dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: max-content; gap: 10px; }
+.pos-dishes button { min-height: 92px; display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px; border: 1px solid #eadfd0; border-radius: 12px; background: #fff; color: var(--dark); font-size: 14px; font-weight: 500; cursor: pointer; }
+.pos-dishes button:hover:not(:disabled) { border-color: var(--primary); }
+.pos-dishes button:disabled { opacity: 0.5; cursor: not-allowed; }
+.pos-dishes img { width: calc(100% + 24px); height: 84px; margin: -12px -12px 4px; object-fit: cover; border-radius: 11px 11px 0 0; background: #f4ece1; }
+.pos-dishes b { margin-top: auto; }
+.pos-dishes i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: #1c7a2e; }
+.pos-dishes i.nonveg { background: #b42318; border-radius: 0; transform: rotate(45deg); }
+.pos-order { display: grid; gap: 14px; position: sticky; top: calc(var(--navbar-height) + 12px); max-height: calc(100vh - var(--navbar-height) - 24px); overflow-y: auto; }
+.pos-lines { list-style: none; display: grid; gap: 12px; }
+.pos-lines li { display: grid; grid-template-columns: 1fr auto minmax(60px, auto); gap: 6px 10px; align-items: center; font-size: 15px; }
+.pos-lines li > b { text-align: right; }
+.erp .pos-note { grid-column: 1 / -1; min-height: 38px !important; font-size: 13px !important; }
+.pos-step { display: inline-flex; align-items: center; gap: 8px; }
+.pos-step button { width: 40px; height: 40px; border: 1px solid #cdbfae; border-radius: 8px; background: #fff; font-size: 20px; cursor: pointer; color: var(--dark); }
+.pos-send { display: grid; gap: 8px; }
+.pos-addto { background: #fdf0d5; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+.pos-options { border: 0; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.pos-options legend { font-weight: 600; margin-bottom: 8px; }
+.pos-options button { min-height: 44px; padding: 8px 16px; border: 1px solid #cdbfae; border-radius: 10px; background: #fff; font-size: 15px; cursor: pointer; color: var(--dark); }
+.pos-options button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.pos-jump { display: none; }
+@media (max-width: 1250px) { .pos { grid-template-columns: minmax(0, 1fr) minmax(280px, 320px); } .pos-dishes { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
+@media (max-width: 1000px) { .pos-jump { display: flex; justify-content: center; position: sticky; bottom: 12px; z-index: 5; } .pos-order { scroll-margin-top: 80px; } .pos { grid-template-columns: 1fr; } .pos-order { position: static; max-height: none; } .pos-dishes { max-height: 55vh; overflow-y: auto; } }
+/* One row of categories to swipe, so the dishes stay in view */
+@media (max-width: 700px) { .pos-menu .erp-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; } .pos-menu .erp-tabs button { flex: none; } }
+@media (max-width: 500px) { .pos-dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* One order */
+.od { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 22px; }
+.od-items { list-style: none; display: grid; gap: 10px; }
+.od-items li { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 10px; align-items: center; font-size: 15px; }
+.od-items .gone { text-decoration: line-through; color: #6b5a57; }
+.od-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.od-events { list-style: none; display: grid; gap: 6px; font-size: 13px; }
+.od-pay { display: grid; gap: 10px; }
+@media (max-width: 800px) { .od { grid-template-columns: 1fr; } }
+
+/* Floor plan */
+.floor-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.floor-table { border: 2px solid #cdbfae; border-radius: 14px; background: #fff; padding: 12px; display: grid; gap: 4px; text-align: left; font-size: 14px; color: var(--dark); cursor: pointer; min-height: 118px; align-content: start; }
+.floor-table b { font-size: 20px; }
+.floor-table.available { border-color: #4c9a5b; }
+.floor-table.occupied { border-color: var(--primary); background: #fdf3f1; }
+.floor-table.reserved { border-color: #c98a14; background: #fff9ec; }
+.floor-table.cleaning { border-color: #3b74b9; background: #f3f8fe; }
+.floor-table.maintenance { border-style: dashed; opacity: 0.75; }
+/* The plan keeps its size on a phone and scrolls sideways, so tables do not cover each other */
+.floor-scroll { overflow: auto; padding-bottom: 30px; background: #fbf7f0; border: 1px solid #eadfd0; border-radius: 14px; }
+.floor-map { position: relative; height: 620px; min-width: 760px; }
+.floor-map .floor-table { position: absolute; width: 130px; min-height: 84px; padding: 8px 10px; font-size: 12px; }
+.floor-map.moving .floor-table { cursor: grab; touch-action: none; }
+.calling { background: #facc15; color: #1f2937; border-radius: 6px; padding: 2px 8px; font-weight: 600; font-size: 12px; justify-self: start; }
+@media (max-width: 500px) { .floor-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+
+/* Reservations calendar */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal > span { font-size: 12px; text-align: center; color: #6b5a57; }
+.cal button { min-height: 64px; border: 1px solid #eadfd0; border-radius: 10px; background: #fff; padding: 6px; text-align: left; font-size: 14px; color: var(--dark); cursor: pointer; }
+.cal button[aria-pressed='true'] { border: 2px solid var(--primary); }
+.cal button small { font-size: 11px; font-weight: 600; color: var(--primary); }
+.cal .now { background: #fdf5e6; }
+@media (max-width: 500px) { .cal { gap: 3px; } .cal button { min-height: 52px; padding: 4px; } }
+.roster td select { min-height: 38px !important; font-size: 13px !important; padding: 4px !important; }
+
+.roster td .erp-link { display: block; }
+@media (max-width: 700px) { .roster td select { width: 170px; } }

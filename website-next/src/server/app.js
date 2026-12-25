@@ -11,6 +11,7 @@ import messageRouter from "./routes/messageRoute.js";
 import orderRouter from "./routes/orderRoute.js";
 import tableRouter from "./routes/tableRoute.js";
 import userRouter from "./routes/userRoute.js";
+import erpRouter from "./erp/router.ts";
 
 connectCloudinary();
 
@@ -31,5 +32,6 @@ app.use("/api/table", tableRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/dine", dineRouter);
 app.use("/api/message", messageRouter);
+app.use("/api/erp", erpRouter);
 
 export default app;

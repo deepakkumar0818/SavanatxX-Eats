@@ -9,3 +9,6 @@ export function publicDish(dish) {
     for (const field of ["rating", "reviews", "isBestseller", "offer"]) delete shown[field];
     return shown;
 }
+
+/** Dishes of another branch are only on the menu of that branch. */
+export const onWebsite = (dish) => !dish.branchId || dish.branchId === "main";

@@ -2,10 +2,24 @@ import fs from "fs";
 import path from "path";
 import { foods } from "../db/tables.js";
 import { v2 as cloudinary } from "cloudinary";
-import { publicDish } from "../services/menu.js";
+import { z } from "zod";
+import { onWebsite, publicDish } from "../services/menu.js";
 import { cleanCategory } from "../../utils/category.js";
 
 const SPICE_LEVELS = ['', 'none', 'mild', 'medium', 'hot'];
+
+const optionGroup = z.object({
+    name: z.string().trim().min(1).max(40), required: z.boolean(), max: z.coerce.number().int().min(1).max(10),
+    choices: z.array(z.object({ name: z.string().trim().min(1).max(40), price: z.coerce.number().min(0).max(100000) })).min(1).max(30),
+});
+const differ = (list) => new Set(list.map((x) => x.name.toLowerCase())).size === list.length;
+/** Sizes and extras: [{ name: "Size", required: true, max: 1, choices: [{ name: "Half", price: 0 }] }] */
+function readOptions(sent) {
+    const { success, data } = z.array(optionGroup).max(10).safeParse(typeof sent === "string" ? JSON.parse(sent) : sent);
+    if (!success) throw new Error("Please check the sizes and extras. Every choice needs a name and a price.");
+    if (!differ(data) || !data.every((group) => differ(group.choices))) throw new Error("Two sizes or extras have the same name.");
+    return data;
+}
 
 /** Read the dish details used by the QR menu. Only fields that were sent are returned. */
 function readDishDetails(body) {
@@ -33,6 +47,14 @@ function readDishDetails(body) {
         if (!blank && (!Number.isInteger(stock) || stock < 0)) throw new Error("Stock must be a whole number");
         details.stock = stock;
     }
+    if (body.taxRate !== undefined) {
+        const rate = body.taxRate === "" ? null : Number(body.taxRate);
+        if (rate !== null && !(rate >= 0 && rate <= 100)) throw new Error("GST must be between 0 and 100%");
+        details.taxRate = rate;
+    }
+    if (body.stationId !== undefined) details.stationId = body.stationId || null;
+    if (body.branchId !== undefined) details.branchId = body.branchId || null;
+    if (body.options !== undefined) details.options = readOptions(body.options);
     return details;
 }
 
@@ -67,7 +89,7 @@ const updateFoodDetails = async (req, res) => {
 };
 
 /** Saves a dish photo (Cloudinary if enabled and working; otherwise the local uploads folder) and returns its address. */
-async function savePhoto(imageFile) {
+export async function savePhoto(imageFile) {
     const localUrl = `/api/uploads/images/${path.basename(imageFile.path)}`;
     const useLocalOnly = process.env.USE_LOCAL_IMAGE_UPLOAD === "true";
     const hasCloud = ["CLOUDINARY_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_SECRET_KEY"]
@@ -124,7 +146,8 @@ const addFood = async (req, res) => {
   //All Food List
 const listFood = async (req, res) => {
     try {
-        const dishes = await foods.find({}, { orderBy: "created_at, id" });
+        // The website shows the main branch; the staff screens ask for everything
+        const dishes = (await foods.find({}, { orderBy: "created_at, id" })).filter((dish) => req.query.all || onWebsite(dish));
 
         res.json({ success: true, data: dishes.map(publicDish) });
         console.log(`Food list served: ${dishes.length} item(s)`);
@@ -184,7 +207,7 @@ const updateFoodStatus = async (req, res) => {
 // Get available food only (for user frontend)
 const listAvailableFood = async (req, res) => {
     try {
-        const dishes = await foods.find({ status: 'available' }, { orderBy: "created_at, id" });
+        const dishes = (await foods.find({ status: 'available' }, { orderBy: "created_at, id" })).filter(onWebsite);
         res.json({ success: true, data: dishes.map(publicDish) });
     } catch (error) {
         console.error(error);

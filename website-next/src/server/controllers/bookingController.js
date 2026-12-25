@@ -1,13 +1,17 @@
-import { query, withTransaction } from "../config/db.js";
+import { query, whenSaved, withTransaction } from "../config/db.js";
 import { between, not, oneOf } from "../db/defineTable.js";
 import { bookings, diningTables } from "../db/tables.js";
+import { audit } from "../erp/http.ts";
+import { bookingTimes } from "../erp/reservations.ts";
+import { customerByPhone } from "../erp/orders.ts";
+import { notify } from "../services/whatsapp.js";
 import { priceOrder } from "../services/pricing.js";
 import { UserError } from "../utils/UserError.js";
 import { createLimiter } from "../utils/rateLimit.js";
 import { localDateKey, wholeDay } from "../utils/time.js";
 import { TIME_SLOTS } from "../../utils/timeSlots.js";
 
-const ACTIVE = oneOf(['Pending', 'Confirmed']);
+const ACTIVE = oneOf(['Pending', 'Confirmed', 'Seated']);
 
 /** Set the table free again unless someone else has it booked today. */
 async function releaseTable(booking) {
@@ -15,7 +19,7 @@ async function releaseTable(booking) {
     const others = await bookings.count({
         _id: not(booking._id), tableId: booking.tableId, date: between(...wholeDay()), status: ACTIVE
     });
-    if (others === 0) await diningTables.updateById(booking.tableId, { status: 'available' });
+    if (others === 0) await diningTables.update({ _id: booking.tableId, status: 'reserved' }, { status: 'available' });
 }
 
 const text = (value, max) => String(value ?? "").trim().slice(0, max);
@@ -58,19 +62,23 @@ const createBooking = async (req, res) => {
 
         const booking = await withTransaction(async () => {
             let table = null;
+            const times = await bookingTimes(req.body.date, details.time);
             if (tableId) {
                 // Holds the table, so two guests booking it at the same moment take turns
                 await query("select id from coterie.dining_tables where id = $1 for update", [String(tableId)]);
                 table = await diningTables.findOne({ _id: String(tableId), isActive: true });
                 if (!table) throw new UserError("This table is no longer available");
-                const taken = await bookings.findOne({
-                    tableId: table._id, date: between(...wholeDay(details.date)), time: details.time, status: ACTIVE
-                });
-                if (taken) throw new UserError("This table is already booked for the selected date and time");
-                await diningTables.updateById(table._id, { status: "reserved" });
+                if (table.capacity < parseInt(details.guests)) throw new UserError("This table is too small for your group.");
+                // Only a booking for today changes how the table looks right now. The database refuses overlapping ones.
+                if (req.body.date === localDateKey() && table.status === "available") {
+                    await diningTables.updateById(table._id, { status: "reserved" });
+                }
             }
             return bookings.create({
                 ...details,
+                ...times,
+                branchId: table?.branchId ?? "main",
+                customerId: (await customerByPhone(details.phone, details.name))?.id ?? null,
                 tableId: table?._id ?? null,
                 tableNumber: table?.tableNumber ?? "",
                 tableName: table?.tableName ?? "",
@@ -89,7 +97,7 @@ const createBooking = async (req, res) => {
             tableNumber: booking.tableNumber
         });
     } catch (error) {
-        if (error instanceof UserError) return res.json({ success: false, message: error.message });
+        if (error instanceof UserError || error.code === "23P01") return res.json({ success: false, message: error.message });
         console.error("Error creating booking:", error);
         res.json({ success: false, message: "Could not book the table. Please try again." });
     }
@@ -121,20 +129,26 @@ const updateBookingStatus = async (req, res) => {
             return res.json({ success: false, message: "Booking not found" });
         }
 
+        if (!['Pending', 'Confirmed', 'Seated', 'Completed', 'Cancelled', 'No Show'].includes(status)) {
+            return res.json({ success: false, message: "Invalid status" });
+        }
         const updatedBooking = await bookings.updateById(bookingId, { status });
+        if (status === 'Confirmed' && booking.status !== 'Confirmed') {
+            whenSaved(() => notify.bookingConfirmed(booking.phone, booking.name, booking.date.toISOString().slice(0, 10), booking.time));
+        }
 
         // Update table status based on booking status
-        if (status === 'Completed' || status === 'Cancelled') {
+        if (['Completed', 'Cancelled', 'No Show'].includes(status)) {
             await releaseTable(booking);
-        } else if (status === 'Confirmed' && booking.tableId) {
-            await diningTables.updateById(booking.tableId, { status: 'reserved' });
+        } else if (status === 'Confirmed' && booking.tableId && booking.date.toISOString().slice(0, 10) === localDateKey()) {
+            await diningTables.update({ _id: booking.tableId, status: 'available' }, { status: 'reserved' });
         }
 
         console.log("Booking status updated:", bookingId, "->", status);
         res.json({ success: true, message: "Booking status updated", data: updatedBooking });
     } catch (error) {
         console.error("Error updating booking status:", error);
-        res.json({ success: false, message: error.message });
+        res.json({ success: false, message: error.code === "23P01" ? error.message : "Could not save. Please try again." });
     }
 };
 
@@ -152,6 +166,7 @@ const deleteBooking = async (req, res) => {
             return res.json({ success: false, message: "Booking not found" });
         }
         await releaseTable(deletedBooking);
+        await audit(req.staff, "Deleted a booking", "booking", bookingId, { name: deletedBooking.name, date: deletedBooking.date, time: deletedBooking.time });
 
         console.log("Booking deleted:", bookingId);
         res.json({ success: true, message: "Booking deleted successfully" });

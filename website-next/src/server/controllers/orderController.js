@@ -1,6 +1,7 @@
 import { query } from "../config/db.js";
-import { OFFERS } from "../config/offers.js";
 import { orders } from "../db/tables.js";
+import { moveDelivery } from "../erp/delivery.ts";
+import { publicOffers } from "../erp/offers.ts";
 import { createOrder } from "../services/orders.js";
 import { priceOrder } from "../services/pricing.js";
 import { UserError } from "../utils/UserError.js";
@@ -12,13 +13,19 @@ const fail = (res, error, fallback) => {
 };
 
 /** Coupons and loyalty rules for the website to show. */
-const getOffers = (_req, res) => res.json({ success: true, offers: OFFERS });
+const getOffers = async (_req, res) => {
+    try {
+        res.json({ success: true, offers: await publicOffers() });
+    } catch (error) {
+        fail(res, error, "Could not load the offers.");
+    }
+};
 
 /** What the cart costs right now. Works for visitors who are not signed in too. */
 const quoteOrder = async (req, res) => {
     try {
         const { items, couponCode, usePoints } = req.body;
-        const { lines, ...quote } = await priceOrder({ userId: req.userId, items, couponCode, usePoints, lenient: true });
+        const { lines, ...quote } = await priceOrder({ userId: req.userId, items, couponCode, usePoints, lenient: true, delivery: true });
         res.json({ success: true, quote });
     } catch (error) {
         fail(res, error, "Could not work out the total. Please try again.");
@@ -102,32 +109,19 @@ const updateStatus = async (req, res) => {
     if (!['Food Processing', 'Out for delivery', 'Delivered'].includes(status)) {
       return res.json({ success: false, message: "Invalid status" });
     }
-    
-    // Get the order to check payment method
     const order = await orders.findById(orderId);
-    
-    if (!order) {
-      return res.json({ success: false, message: "Order not found" });
-    }
-    
-    // Update object
-    let updateData = { status: status };
-    
-    // For COD orders, mark as paid when delivered
-    if (order.paymentMethod === 'COD' && status === 'Delivered') {
-      updateData.payment = true;
-      console.log("COD Order delivered - marking as paid:", orderId);
-    }
-    
-    await orders.updateById(orderId, updateData);
-    
+    if (!order) return res.json({ success: false, message: "Order not found" });
+    if (order.status === 'Cancelled') return res.json({ success: false, message: "This order was cancelled" });
+
+    const { rows: [bill] } = await query("select id from coterie.dine_bills where web_order_id = $1", [order._id]);
+    if (bill) await moveDelivery(bill.id, status, req.staff);
+    // Cash on delivery is paid when it is handed over
+    await orders.updateById(orderId, { status, ...(order.paymentMethod === 'COD' && status === 'Delivered' && { payment: true }) });
     res.json({ success: true, message: "Status updated" });
-    
   } catch (error) {
-    console.log(error);
-    res.json({ success: false, message: error.message });
+    fail(res, error, "Could not save the status. Please try again.");
   }
-}
+};
 
 
 export { getOffers, quoteOrder, getMyOrder, placeOrderCOD, userOrder, listOrder, countUnseenOrders, updateStatus };

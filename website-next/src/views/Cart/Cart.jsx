@@ -410,6 +410,8 @@ const Cart = () => {
                                     <span>−{rupees(quote.pointsDiscount)}</span>
                                 </div>
                             )}
+                            {quote?.deliveryCharge > 0 && <div className="bill-row"><span>Delivery charge</span><span>{rupees(quote.deliveryCharge)}</span></div>}
+                            {quote?.tax > 0 && <div className="bill-row"><span>GST{quote.taxIncluded && ' (included)'}</span><span>{rupees(quote.tax)}</span></div>}
                             <div className="bill-row total">
                                 <span>To Pay</span>
                                 <span>{finalTotal}</span>

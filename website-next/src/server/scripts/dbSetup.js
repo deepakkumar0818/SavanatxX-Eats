@@ -10,6 +10,7 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import { readMigrations } from "./migrations.js";
 
 const LOGIN = "coterie_app";
 const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "gdxdqnsesmrbdqfazisx";
@@ -46,8 +47,9 @@ grant execute on function coterie.new_id() to ${LOGIN};
 const rules = [...schema.matchAll(/^create table (coterie\.\w+)/gm)].map(([, table]) => `
 alter table ${table} enable row level security;
 create policy website on ${table} to ${LOGIN} using (true) with check (true);`).join("");
+const upgrades = readMigrations().map(({ name, sql }) => `\n-- ${name}\n${sql}`).join("");
 const output = new URL("../db/setup.generated.sql", import.meta.url);
-fs.writeFileSync(process.env.SETUP_SQL_OUT || output, `begin;\n\n${schema}${login}${rules}\n\ncommit;\n`);
+fs.writeFileSync(process.env.SETUP_SQL_OUT || output, `begin;\n\n${schema}${login}${rules}\n${upgrades}\n\ncommit;\n`);
 fs.writeFileSync(
   envFile,
   `${env}${env && !env.endsWith("\n") ? "\n" : ""}\n# Supabase database (made by npm run db:setup)\n` +

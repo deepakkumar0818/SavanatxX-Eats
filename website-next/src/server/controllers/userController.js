@@ -57,7 +57,8 @@ const loginUser = async (req, res) => {
         const password = String(req.body.password ?? "");
 
         const user = await customers.findOne({ email }, { withHidden: true });
-        if (!user) {
+        // Guests added by staff have no password, so they cannot sign in
+        if (!user?.password) {
           return res.json({ success: false, message: "User does not exist" });
         }
     
