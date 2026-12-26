@@ -1,23 +1,29 @@
 :root {
-  --primary: #861919;
-  --primary-light: #a3322a;
+  --primary: #8f1d1d;
+  --primary-light: #a93a34;
   --brand-gold: #e8b76a;
-  --primary-gradient: linear-gradient(135deg, #861919 0%, #a3322a 100%);
-  --dark: #2b100e;
-  --dark-light: #4a1c18;
+  --primary-gradient: var(--primary);
+  --brown: #351714;
+  --cream: #f7f2e9;
+  --dark: #241714;
+  --dark-light: #351714;
+  --muted: #777777;
   --gray-100: #f8f9fa;
   --gray-200: #e9ecef;
   --gray-300: #dee2e6;
   --gray-400: #ced4da;
-  --gray-500: #adb5bd;
+  --gray-500: #777777;
   --gray-600: #6c757d;
   --gray-700: #495057;
   --gray-800: #343a40;
-  --success: #60b246;
-  --warning: #f59e0b;
+  --success: #4caf50;
+  --warning: #f5a623;
+  --danger: #e53935;
   --info: #3b82f6;
   --sidebar-width: 260px;
   --navbar-height: 70px;
+  /* The bar at the bottom of phones and tablets */
+  --nav-height: 0px;
   --border-radius: 12px;
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
   --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.1);
@@ -34,7 +40,7 @@
 
 body {
   min-height: 100vh;
-  background: linear-gradient(135deg, #fbf8f3 0%, #f3ece1 100%);
+  background: var(--cream);
 }
 
 a {
@@ -64,7 +70,7 @@ hr {
   margin-left: var(--sidebar-width);
   padding: 30px;
   min-height: calc(100vh - var(--navbar-height));
-  background: linear-gradient(135deg, #fbf8f3 0%, #f3ece1 100%);
+  background: var(--cream);
 }
 
 /* Utility Classes */
@@ -138,21 +144,21 @@ hr {
 .btn-primary {
   background: var(--primary-gradient);
   color: white;
-  box-shadow: 0 4px 15px rgba(134, 25, 25, 0.3);
+  box-shadow: 0 4px 15px rgba(143, 29, 29, 0.3);
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(134, 25, 25, 0.4);
+  box-shadow: 0 6px 20px rgba(143, 29, 29, 0.4);
 }
 
 .btn-secondary {
-  background: var(--gray-100);
-  color: var(--gray-700);
+  background: #f1ebe2;
+  color: var(--dark);
 }
 
 .btn-secondary:hover {
-  background: var(--gray-200);
+  background: #e8dfd2;
 }
 
 /* One search result opened on its page */
@@ -160,20 +166,70 @@ hr {
 .found-one a { font-weight: 600; color: var(--primary); text-decoration: underline; }
 
 /* Responsive */
-@media screen and (max-width: 900px) {
+@media screen and (min-width: 1024px) {
+  .only-mobile {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 1023px) {
+  .only-mobile {
+    display: contents;
+  }
+}
+
+@media screen and (max-width: 1023px) {
   :root {
     --sidebar-width: 0px;
+    --navbar-height: calc(58px + env(safe-area-inset-top));
+    --nav-height: calc(64px + env(safe-area-inset-bottom));
   }
-  
+
   .main-content {
     margin-left: 0;
-    padding: 20px;
+    padding: 20px max(20px, env(safe-area-inset-right)) calc(var(--nav-height) + 28px) max(20px, env(safe-area-inset-left));
+  }
+
+  /* The top bar already shows the name of the page */
+  .main-content h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .main-content .page-header {
+    margin-bottom: 0;
+  }
+
+  .main-content .page-header .header-left {
+    display: contents;
+  }
+
+  .main-content .page-header .header-left p {
+    display: none;
+  }
+
+  /* A field that needs attention must not hide behind the bars */
+  html {
+    scroll-padding: calc(var(--navbar-height) + 12px) 0 calc(var(--nav-height) + 90px);
+  }
+
+  button, a, label, summary {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 }
 
 @media screen and (max-width: 600px) {
   .main-content {
-    padding: 12px;
+    padding: 14px 14px calc(var(--nav-height) + 24px);
+  }
+
+  /* Smaller text makes iPhones zoom in on every tap */
+  input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea {
+    font-size: 16px !important;
   }
 
   .main-content > * {

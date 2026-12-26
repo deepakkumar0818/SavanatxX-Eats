@@ -22,6 +22,8 @@ function readOptions(sent) {
 }
 
 /** Read the dish details used by the QR menu. Only fields that were sent are returned. */
+const FOOD_STATUSES = ['available', 'unavailable', 'out_of_stock'];
+
 function readDishDetails(body) {
     const details = {};
     if (body.spice !== undefined) {
@@ -135,6 +137,7 @@ const addFood = async (req, res) => {
             price,
             image: imageUrl,
             category: cleanCategory(category),
+            ...(FOOD_STATUSES.includes(req.body.status) && { status: req.body.status }),
             ...readDishDetails(req.body),
         });
         res.json({ success: true, message: "Food added successfully" });
@@ -180,8 +183,7 @@ const updateFoodStatus = async (req, res) => {
             return res.json({ success: false, message: "ID and status are required" });
         }
 
-        const validStatuses = ['available', 'unavailable', 'out_of_stock'];
-        if (!validStatuses.includes(status)) {
+        if (!FOOD_STATUSES.includes(status)) {
             return res.json({ success: false, message: "Invalid status" });
         }
 

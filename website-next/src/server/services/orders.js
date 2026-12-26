@@ -1,6 +1,8 @@
-import { query, withTransaction } from "../config/db.js";
+import crypto from "crypto";
+import { query, whenSaved, withTransaction } from "../config/db.js";
 import { customers, orders } from "../db/tables.js";
 import { addTicket, openBill } from "../erp/orders.ts";
+import { tellCustomer } from "../erp/push.ts";
 import { getSettings, taxRate } from "../erp/settings.ts";
 import { UserError } from "../utils/UserError.js";
 import { priceOrder } from "./pricing.js";
@@ -18,6 +20,10 @@ function readAddress(raw) {
     return address;
 }
 
+/** The app sends a key with each order. The same key always gives the same id, so an order sent twice is saved once. */
+const idFor = (userId, requestId) => (/^[\w-]{16,64}$/.test(String(requestId ?? ""))
+    ? crypto.createHash("sha256").update(`${userId}:${requestId}`).digest("hex").slice(0, 24) : undefined);
+
 /** Saves an order at the price the server works out. The cart is emptied unless payment is still to come. */
 export async function createOrder(userId, body, { paymentMethod, status }) {
     const address = readAddress(body.address);
@@ -25,6 +31,9 @@ export async function createOrder(userId, body, { paymentMethod, status }) {
         // One order at a time per customer, so a coupon or points are never used twice
         const { rowCount } = await query("select 1 from coterie.customers where id = $1 for update", [userId]);
         if (!rowCount) throw new UserError("Please log in again.");
+        const _id = idFor(userId, body.requestId);
+        const known = _id && await orders.findOne({ _id, userId });
+        if (known) return known;
         // Trying again after closing the payment window replaces the earlier attempt
         await orders.update({ userId, status: "Pending Payment" }, { status: "Payment Failed" });
 
@@ -32,6 +41,7 @@ export async function createOrder(userId, body, { paymentMethod, status }) {
             userId, items: body.items, couponCode: body.couponCode, usePoints: body.usePoints === true, delivery: true
         });
         const order = await orders.create({
+            _id,
             userId,
             items: price.lines,
             subtotal: price.subtotal,
@@ -93,5 +103,6 @@ export async function sendToKitchen(order) {
         };
     });
     const added = await addTicket(bill, lines, { source: "website", note: order.note, requestId: `web-${order._id}` });
+    whenSaved(() => tellCustomer(order.userId, { title: "We have your order", body: "Tap to follow it.", path: `/order/${order._id}` }));
     return added.bill;
 }

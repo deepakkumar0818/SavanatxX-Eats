@@ -5,6 +5,7 @@ import axios from 'axios'
 import QRCode from 'qrcode'
 import { toast } from 'react-toastify'
 import './QrCodes.css'
+import { ask, Empty, Skeleton } from '../../erp/ui'
 import { API_URL, STORE_URL, onlyThisComputer } from '../../config'
 
 const KEY = 'qr-store-url'
@@ -46,7 +47,7 @@ const QrCodes = () => {
   }, [tables, base, valid])
 
   const reset = async (table) => {
-    if (!window.confirm(`Make a new QR for Table ${table.tableNumber}? The printed one will stop working.`)) return
+    if (!(await ask({ title: `Make a new QR for Table ${table.tableNumber}?`, text: 'The printed one stops working at once.', yes: 'Make a new one', danger: true }))) return
     try {
       const { data } = await axios.post(`${API_URL}/api/dine/qr/reset`, { tableId: table._id })
       if (data.success) toast.success(`Print the new QR for Table ${table.tableNumber}`)
@@ -55,6 +56,20 @@ const QrCodes = () => {
       toast.error('Could not make a new QR')
     }
     load()
+  }
+
+  /** Sends the picture through the phone's own share menu. Where there is none, the link is copied. */
+  const share = async (table, code) => {
+    const title = `Table ${table.tableNumber}`
+    try {
+      const file = new File([await (await fetch(code.image)).blob()], `table-${table.tableNumber}.png`, { type: 'image/png' })
+      if (navigator.canShare?.({ files: [file] })) return await navigator.share({ title, files: [file] })
+      if (navigator.share) return await navigator.share({ title, url: code.link })
+      await navigator.clipboard.writeText(code.link)
+      toast.success(`Link of Table ${table.tableNumber} copied`)
+    } catch (error) {
+      if (error.name !== 'AbortError') toast.error('Sharing did not work here. Use Download.')
+    }
   }
 
   return (
@@ -71,20 +86,21 @@ const QrCodes = () => {
         <button type='button' className='btn btn-primary' disabled={!valid || !tables?.length} onClick={() => window.print()}>Print all</button>
       </div>
 
-      {!tables && <p>Loading tables…</p>}
-      {tables?.length === 0 && <p>Add your tables in Manage Tables first.</p>}
+      {!tables && <Skeleton />}
+      {tables?.length === 0 && <Empty>Add your tables in Manage tables first.</Empty>}
       <div className='qr-grid'>
         {tables?.map((table) => {
           const code = codes[table._id]
           return (
             <article key={table._id}>
               <h2>Table {table.tableNumber}</h2>
-              {code && <img src={code.image} alt={`QR code for table ${table.tableNumber}`} />}
+              {code && <img src={code.image} alt={`QR code for table ${table.tableNumber}`} width='600' height='600' />}
               <p>Scan to see the menu, order and pay</p>
               <div className='qr-actions'>
                 {code && <a href={code.link} target='_blank' rel='noreferrer'>Open</a>}
                 {code && <a href={code.image} download={`table-${table.tableNumber}.png`}>Download</a>}
-                <button type='button' onClick={() => reset(table)}>New QR</button>
+                {code && <button type='button' onClick={() => share(table, code)}>Share</button>}
+                <button type='button' className='qr-new' onClick={() => reset(table)}>New QR</button>
               </div>
             </article>
           )

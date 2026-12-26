@@ -1,21 +1,21 @@
 import type { Permission } from '../../server/erp/permissions'
 
-type Item = { path: string; label: string; icon: string; need: Permission[] }
+type Item = { path: string; label: string; icon: string; need: Permission[]; short?: string }
 /** The staff menu. Everyone sees only what their role may open; the server checks it again. */
 export const MENU: { title: string; items: Item[] }[] = [
   { title: 'Service', items: [
     { path: 'dashboard', label: 'Dashboard', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2', need: ['dashboard.view'] },
-    { path: 'pos', label: 'New order (POS)', icon: 'M4 3h16v18l-3-2-2.5 2L12 19l-2.5 2L7 19l-3 2zM8 8h8M8 12h8', need: ['orders.create'] },
-    { path: 'orders', label: 'Orders and bills', icon: 'M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0', need: ['orders.view'] },
-    { path: 'kitchen', label: 'Kitchen screen', icon: 'M6 14h12v6H6zM6 14a4 4 0 1 1 1-7.9 5 5 0 0 1 10 0A4 4 0 1 1 18 14', need: ['kitchen.view'] },
-    { path: 'floor', label: 'Tables (floor)', icon: 'M3 8h18v4H3zM5 12v8M19 12v8', need: ['tables.view'] },
-    { path: 'bookings', label: 'Reservations', icon: 'M3 5h18v17H3zM3 10h18M8 2v5M16 2v5', need: ['reservations.view'] },
+    { path: 'pos', label: 'New order (POS)', short: 'New order', icon: 'M4 3h16v18l-3-2-2.5 2L12 19l-2.5 2L7 19l-3 2zM8 8h8M8 12h8', need: ['orders.create'] },
+    { path: 'orders', label: 'Orders and bills', short: 'Orders', icon: 'M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0', need: ['orders.view'] },
+    { path: 'kitchen', label: 'Kitchen screen', short: 'Kitchen', icon: 'M6 14h12v6H6zM6 14a4 4 0 1 1 1-7.9 5 5 0 0 1 10 0A4 4 0 1 1 18 14', need: ['kitchen.view'] },
+    { path: 'floor', label: 'Tables (floor)', short: 'Tables', icon: 'M3 8h18v4H3zM5 12v8M19 12v8', need: ['tables.view'] },
+    { path: 'bookings', label: 'Reservations', short: 'Bookings', icon: 'M3 5h18v17H3zM3 10h18M8 2v5M16 2v5', need: ['reservations.view'] },
     { path: 'delivery', label: 'Deliveries', icon: 'M2 6h12v11H2zM14 10h4l4 4v3h-8M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4', need: ['delivery.manage', 'delivery.own'] },
-    { path: 'register', label: 'Cash register', icon: 'M3 11h18v10H3zM6 11V4h9v7M10 15h4', need: ['register.use'] },
+    { path: 'register', label: 'Cash register', short: 'Register', icon: 'M3 11h18v10H3zM6 11V4h9v7M10 15h4', need: ['register.use'] },
     { path: 'live', label: 'Live tables', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 3', need: ['dashboard.view'] },
   ] },
   { title: 'Menu and stock', items: [
-    { path: 'list', label: 'Dishes', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', need: ['menu.manage'] },
+    { path: 'list', label: 'Dishes', short: 'Menu', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', need: ['menu.manage'] },
     { path: 'add', label: 'Add a dish', icon: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 8v8M8 12h8', need: ['menu.manage'] },
     { path: 'recipes', label: 'Recipes and cost', icon: 'M5 3h11l3 3v15H5zM9 9h6M9 13h6M9 17h3', need: ['recipes.view'] },
     { path: 'stock', label: 'Stock', icon: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', need: ['inventory.view'] },
@@ -41,4 +41,9 @@ export const MENU: { title: string; items: Item[] }[] = [
     { path: 'activity', label: 'Activity log', icon: 'M4 4v6h6M4.5 10A8 8 0 1 1 4 14M12 8v5l3 2', need: ['audit.view'] },
   ] },
 ]
+const OTHER: Record<string, string> = { me: 'My page', search: 'Search', help: 'Staff guide' }
+/** Name of the open page, for the top bar on phones. */
+export const titleOfPath = (pathname: string) => { const page = pageOfPath(pathname); return page ? page.short ?? page.label : OTHER[pathname.split('/')[2]] ?? 'Staff' }
+/** The bottom bar shows the first four of these that the person may open. Everything else is under More. */
+export const FIRST = ['dashboard', 'orders', 'kitchen', 'list', 'delivery', 'floor', 'pos', 'bookings', 'register', 'stock', 'purchase', 'customers', 'reports', 'team']
 export const pageOfPath = (pathname: string) => MENU.flatMap((s) => s.items).find((i) => `/admin/${i.path}` === pathname)

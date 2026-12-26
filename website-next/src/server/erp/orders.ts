@@ -5,6 +5,7 @@ import { getRazorpay } from '../utils/razorpay.js'
 import { normalizePhone, notify } from '../services/whatsapp.js'
 import { many, one } from './http.ts'
 import { calculateBill, round2 } from './money.ts'
+import { tellCustomer, tellStaff } from './push.ts'
 import { getSettings, taxRate } from './settings.ts'
 import { returnIngredients, useIngredients } from './stock.ts'
 
@@ -184,12 +185,19 @@ async function couponValue(bill: any, items: any[]) {
   return round2(Math.min(c.amount ?? subtotal * c.percent / 100, c.max_discount ?? Infinity, subtotal))
 }
 
+const CUSTOMER_NEWS: Record<string, { title: string; body: string }> = {
+  'Out for delivery': { title: 'Your order is on the way', body: 'It has left the restaurant.' },
+  Delivered: { title: 'Delivered', body: 'Enjoy your meal!' },
+  Cancelled: { title: 'Your order was cancelled', body: 'Please call us if you have a question.' },
+}
 /** The customer's own page of a website order shows the same progress. */
 async function followWebsiteOrder(bill: any) {
   if (!bill.web_order_id) return
   const status = bill.stage === 'Cancelled' || bill.stage === 'Refunded' ? 'Cancelled'
     : bill.delivered_at ? 'Delivered' : bill.picked_up_at ? 'Out for delivery' : 'Food Processing'
-  await query(`update coterie.orders set status = $2 where id = $1 and status <> $2 and status not in ('Payment Failed')`, [bill.web_order_id, status])
+  const { rowCount } = await query(`update coterie.orders set status = $2 where id = $1 and status <> $2 and status not in ('Payment Failed')`, [bill.web_order_id, status])
+  const news = CUSTOMER_NEWS[status]
+  if (rowCount && news) whenSaved(() => tellCustomer(bill.customer_id, { ...news, path: `/order/${bill.web_order_id}` }))
 }
 
 /** Closes the bill once nothing is left to pay. The bill must be locked and refreshed. */
@@ -257,6 +265,10 @@ export async function addTicket(bill: any, lines: Line[], extra: {
   await takePortions(lines)
   if (bill.table_id) await query(`update coterie.dining_tables set status = 'occupied' where id = $1`, [bill.table_id])
   await event(bill, `Ticket ${ticket.kot_number}`, lines.map((l) => `${l.quantity} × ${l.name}`).join(', '), extra.who)
+  whenSaved(() => tellStaff({
+    branchId: bill.branch_id, to: { may: ['qr', 'website'].includes(extra.source) ? ['kitchen.update', 'payments.take'] : ['kitchen.update'] }, path: '/kitchen',
+    title: `New order: ${bill.table_number ? `Table ${bill.table_number}` : bill.order_number}`, body: lines.map((l) => `${l.quantity} × ${l.name}`).join(', '),
+  }))
   return { ticket, bill: await refreshBill(bill.id) }
 }
 
@@ -317,7 +329,16 @@ export async function setItemStatus(bill: any, items: any[], status: ItemStatus,
   }
   if (changed.length) await event(bill, status, `${changed.map((i) => `${i.quantity} × ${i.name}`).join(', ')}${reason && ` (${reason})`}`, who)
   for (const ticketId of new Set(changed.map((i) => i.ticket_id as string))) await refreshTicket(ticketId)
+  if (status === 'Ready' && changed.length) {
+    const carrier = bill.order_type === 'delivery' ? bill.delivery_staff_id : bill.order_type === 'dine_in' ? bill.waiter_id : null
+    whenSaved(() => tellStaff({
+      branchId: bill.branch_id, title: `Ready: ${bill.table_number ? `Table ${bill.table_number}` : bill.order_number}`, body: changed.map((i) => `${i.quantity} × ${i.name}`).join(', '),
+      ...(bill.order_type === 'delivery' ? { path: '/delivery', to: carrier ? { employeeId: carrier } : { may: ['delivery.manage'] } }
+        : { path: '/requests', to: carrier ? { employeeId: carrier } : { may: ['tables.service'] } }),
+    }))
+  }
   const fresh = await refreshBill(bill.id)
+  if (changed.length && fresh.web_order_id && fresh.stage === 'Preparing' && bill.stage !== 'Preparing') whenSaved(() => tellCustomer(fresh.customer_id, { title: 'We are cooking your order', body: 'We will tell you when it is on the way.', path: `/order/${fresh.web_order_id}` }))
   if (changed.length && fresh.phone && fresh.order_type !== 'dine_in' && fresh.stage !== bill.stage) {
     if (fresh.stage === 'Ready to Serve') whenSaved(() => notify.orderReady(fresh.phone, fresh.order_number))
     if (fresh.stage === 'Accepted' || (fresh.stage === 'Preparing' && !['Accepted'].includes(bill.stage))) whenSaved(() => notify.orderAccepted(fresh.phone, fresh.order_number))

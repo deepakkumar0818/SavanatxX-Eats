@@ -29,6 +29,7 @@ State: 25 December 2026. Everything below is built and checked on a private copy
 | 21 | Party bookings | Done |
 | 22 | Branches | Done |
 | 23 | Settings | Done |
+| 24 | Staff screens for phones and tablets, installable app | Done, see STAFF_APP.md |
 
 ## Checked
 
@@ -39,6 +40,8 @@ State: 25 December 2026. Everything below is built and checked on a private copy
 | Upgrade of a database in use, rollback, upgrade again; other tables of the project untouched | 40 of 40 |
 | Every staff page on desktop and phone, and the daily work done by clicking through it in Chrome | passed |
 | Website, QR ordering, bookings, online payment with a stand-in for Razorpay | passed |
+| Staff screens at 320, 375, 430, 768, 1024 and 1366 px: all 30 pages, nothing wider than the screen | passed |
+| Phone screens, rights per role, install file, offline page, nothing private saved on the device | passed in Chrome |
 | Types, lint (no errors), production build | passed |
 
 ## Not checked with the real service
@@ -46,6 +49,7 @@ State: 25 December 2026. Everything below is built and checked on a private copy
 - **Razorpay:** payment and refund with real keys. Signatures and webhooks were checked with test keys and a stand-in.
 - **WhatsApp:** real sending. Without keys, messages are marked as skipped.
 - **Cloudinary:** uploading with a real account.
+- **Phones:** the screens were checked in Chrome with phone sizes, not on a real iPhone or Android phone. Installing was not tried on a device.
 - **Printers:** tickets and bills use the print window of the browser, for 58 and 80 mm paper. Not tried on a real printer.
 
 ## Known limits

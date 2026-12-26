@@ -53,7 +53,7 @@ function Roster() {
   return (
     <section className='erp-card'>
       <div className='erp-filters'>
-        <button type='button' className='btn btn-secondary small' onClick={() => setFrom(addDays(from, -7))}>Week before</button><b>{day(from)} to {day(days[6])}</b><button type='button' className='btn btn-secondary small' onClick={() => setFrom(addDays(from, 7))}>Next week</button>
+        <div className='erp-week'><button type='button' className='btn btn-secondary small' onClick={() => setFrom(addDays(from, -7))}>Week before</button><b>{day(from)} to {day(days[6])}</b><button type='button' className='btn btn-secondary small' onClick={() => setFrom(addDays(from, 7))}>Next week</button></div>
         {manage && <button type='button' className='btn btn-primary small' onClick={() => setShift({})}>Add a shift</button>}
         {shifts.rows.filter((s) => s.isActive).map((s) => <button type='button' key={s.id} className='erp-link' disabled={!manage} onClick={() => setShift(s)}>{s.name} {s.startTime.slice(0, 5)}–{s.endTime.slice(0, 5)}</button>)}
       </div>

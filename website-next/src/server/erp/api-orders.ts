@@ -1,7 +1,7 @@
 import bcrypt from 'bcrypt'
 import { Router } from 'express'
 import { z } from 'zod'
-import { asSystem, query } from '../config/db.js'
+import { asSystem, query, whenSaved } from '../config/db.js'
 import { diningTables } from '../db/tables.js'
 import { openTableBill } from '../services/dineIn.js'
 import { normalizePhone } from '../services/whatsapp.js'
@@ -14,6 +14,7 @@ import {
   addTicket, cancelItems, closeIfSettled, customerByPhone, event, giveRefund, ITEM_STATUSES, lockBill, makeInvoice, moneyOf, openBill,
   readDishes, refreshBill, setItemStatus, takePayments, type Channel, type OrderType,
 } from './orders.ts'
+import { tellStaff } from './push.ts'
 import { getSettings } from './settings.ts'
 import { can, type Staff } from './staff.ts'
 
@@ -364,6 +365,9 @@ orderRoutes.post('/orders/rider', ...route('delivery.manage', z.object({ billId:
   if (input.employeeId && !rider) throw new UserError('Employee not found')
   await query('update coterie.dine_bills set delivery_staff_id = $2 where id = $1', [bill.id, rider?.id ?? null])
   await event(bill, 'Rider', rider?.name ?? 'removed', staff)
+  if (rider && rider.id !== staff.id && rider.id !== bill.delivery_staff_id) {
+    whenSaved(() => tellStaff({ branchId: bill.branch_id, to: { employeeId: rider.id }, title: 'New delivery for you', body: `Order ${bill.order_number}`, path: '/delivery' }))
+  }
 }))
 /** What a rider sees: only their own deliveries, with the address and what to collect. */
 orderRoutes.get('/deliveries', ...route(['delivery.manage', 'delivery.own'], none, async ({ staff }) => ({
@@ -373,10 +377,21 @@ orderRoutes.get('/deliveries', ...route(['delivery.manage', 'delivery.own'], non
             (select string_agg(i.quantity || ' × ' || i.name, ', ' order by i.created_at) from coterie.order_items i where i.bill_id = b.id and i.status <> 'Cancelled') as dishes,
             case when b.status = 'open' then b.total - (select coalesce(sum(amount), 0) from coterie.dine_payments p where p.bill_id = b.id and p.status = 'paid') else 0 end as due
        from coterie.dine_bills b left join coterie.employees d on d.id = b.delivery_staff_id
-      where b.order_type = 'delivery' and b.stage not in ('Cancelled', 'Refunded') and (b.delivered_at is null or b.delivered_at > now() - interval '12 hours')
+      where b.order_type = 'delivery' and b.stage <> 'Refunded' and (b.delivered_at is null or b.delivered_at > now() - interval '12 hours')
+        and (b.stage <> 'Cancelled' or b.created_at > now() - interval '24 hours')
         and ($1 or b.delivery_staff_id = $2) order by b.created_at desc limit 100`, [can(staff, 'delivery.manage'), staff.id]),
   riders: can(staff, 'delivery.manage') ? await many(`select id, name from coterie.employees where department = 'Delivery' and status = 'active' order by name`) : [],
 })))
+
+/** Older deliveries. A rider only finds their own. */
+orderRoutes.get('/deliveries/history', ...route(['delivery.manage', 'delivery.own'], paging.extend(period), ({ input, staff }) => pageOf(
+  `select b.id, b.order_number, b.stage, b.customer_name, b.delivery_address, b.total, b.created_at, b.picked_up_at, b.delivered_at, d.name as rider,
+          (select string_agg(i.quantity || ' × ' || i.name, ', ' order by i.created_at) from coterie.order_items i where i.bill_id = b.id and i.status <> 'Cancelled') as dishes
+     from coterie.dine_bills b left join coterie.employees d on d.id = b.delivery_staff_id
+    where b.branch_id = $1 and b.order_type = 'delivery' and (b.delivered_at is not null or b.stage in ('Cancelled', 'Refunded')) and ($2 or b.delivery_staff_id = $3)
+      and ($4 = '%%' or b.order_number ilike $4 or b.customer_name ilike $4)
+      and ($5::date is null or (b.created_at at time zone 'Asia/Kolkata')::date >= $5) and ($6::date is null or (b.created_at at time zone 'Asia/Kolkata')::date <= $6)`,
+  [staff.branchId, can(staff, 'delivery.manage'), staff.id, like(input.q), input.from, input.to], input.page, 'created_at desc, id')))
 
 /** Not inside route(): Razorpay is asked between two separate saves, see giveRefund. */
 export const refundInput = z.object({ paymentId: id, amount: positive, reason })

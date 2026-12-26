@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { forBranch, query } from "../config/db.js";
 import { gte, not, oneOf } from "../db/defineTable.js";
+import { tellStaff } from "../erp/push.ts";
 import { dineBills, dineOrders, diningTables, foods, waiterCalls } from "../db/tables.js";
 import {
     findTable, getBillSummaries, getBillSummary, googleLinkFor, placeDineOrder, randomToken,
@@ -72,7 +73,13 @@ export const callWaiter = handle(async (req) => {
         { tableId: table._id, tableNumber: table.tableNumber, reason: wantsBill ? "bill" : "help" },
         { skipDuplicate: true } // already called: staff know
     ));
-    if (call) notify.tableNeedsHelp(wantsBill ? `${table.tableNumber} (bill)` : table.tableNumber);
+    if (call) {
+        tellStaff({
+            branchId: table.branchId, to: table.waiterId ? { employeeId: table.waiterId } : { may: ["tables.service"] },
+            title: `Table ${table.tableNumber} ${wantsBill ? "wants the bill" : "needs help"}`, body: "Tap to see all requests", path: "/requests"
+        });
+        notify.tableNeedsHelp(wantsBill ? `${table.tableNumber} (bill)` : table.tableNumber);
+    }
     return {};
 });
 

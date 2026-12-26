@@ -19,3 +19,8 @@ export const words = (s: string | null | undefined) => {
 }
 /** 1500 g is easier to read as 1.5 kg */
 export const amountOf = (n: number, unit: string) => (unit === 'g' && Math.abs(n) >= 1000 ? `${num(n / 1000)} kg` : unit === 'ml' && Math.abs(n) >= 1000 ? `${num(n / 1000)} litre` : `${num(n)} ${unit === 'piece' ? (n === 1 ? 'piece' : 'pieces') : unit}`)
+/** Opens a WhatsApp chat. Indian numbers are often written without 91. */
+export const whatsappLink = (phone?: string) => {
+  const digits = (phone ?? '').replace(/\D/g, '').replace(/^0+/, '')
+  return digits.length < 10 ? '' : `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}`
+}

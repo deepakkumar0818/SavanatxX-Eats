@@ -33,3 +33,4 @@
 .dash-rating { border-top: 1px solid var(--gray-200); padding: 10px 0; overflow-wrap: anywhere; }
 .dash-rating span { color: var(--gray-600); font-size: 13px; }
 @media (max-width: 1000px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1023px) { .dash-grid button, .dash-stock input { min-height: 44px; } .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .dash-stats > div, .dash-grid > section { padding: 14px; } .dash-stats dd { font-size: 22px; } .dash-head .btn { width: 100%; min-height: 48px; } }

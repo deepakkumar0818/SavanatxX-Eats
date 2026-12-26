@@ -40,9 +40,10 @@ export const Empty = ({ children }: { children: ReactNode }) => <p className='er
 export const Problem = ({ text, retry }: { text: string; retry?: () => void }) => (
   <p className='erp-problem' role='alert'>{text}{retry && <button type='button' className='btn btn-secondary' onClick={retry}>Try again</button>}</p>
 )
+export const Skeleton = () => <div className='erp-loading' role='status'><i /><i /><i /><span className='sr'>Loading…</span></div>
 /** Shows loading, problem or the content of one useLoad. */
 export function Loaded<T>({ from, children }: { from: { data: T | null; error: string; refresh: () => void }; children: (data: T) => ReactNode }) {
-  if (!from.data) return from.error ? <Problem text={from.error} retry={from.refresh} /> : <div className='erp-loading' role='status'><i /><i /><i /><span className='sr'>Loading…</span></div>
+  if (!from.data) return from.error ? <Problem text={from.error} retry={from.refresh} /> : <Skeleton />
   return <>{from.error && <Problem text={`Not up to date. ${from.error}`} />}{children(from.data)}</>
 }
 export const Tabs = ({ tabs, value, onChange }: { tabs: [string, string][]; value: string; onChange: (v: string) => void }) => (
@@ -58,6 +59,13 @@ export const Facts = ({ rows }: { rows: [string, ReactNode][] }) => (
   <dl className='erp-facts'>{rows.filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== false).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 )
 export const Stat = ({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) => <div className='erp-stat'><span>{label}</span><b>{value}</b>{note && <small>{note}</small>}</div>
+
+/** Numbers that are filters at the same time: tap "Pending 3" to see those three. */
+export const Counters = ({ items, value, onChange }: { items: [key: string, label: string, count: number | undefined, tone?: string][]; value: string; onChange: (key: string) => void }) => (
+  <div className='counters' role='group' aria-label='Filter'>{items.map(([key, label, count, tone]) => (
+    <button type='button' key={key} className={tone} aria-pressed={value === key} onClick={() => onChange(key)}><b>{count ?? '–'}</b><span>{label}</span></button>
+  ))}</div>
+)
 
 /** Runs one action at a time and shows what went wrong. Answers whether it worked. */
 export function useAct() {
@@ -89,7 +97,9 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
     const inside = () => [...box.current!.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea')].filter((e) => !(e as HTMLButtonElement).disabled && e.offsetParent)
-    ;(box.current!.querySelector<HTMLElement>('input:not([type=checkbox]), select, textarea') ?? box.current!).focus()
+    // On a touch screen the keyboard would jump up and cover half of the dialog
+    const field = window.matchMedia('(pointer: coarse)').matches ? null : box.current!.querySelector<HTMLElement>('input:not([type=checkbox]), select, textarea')
+    ;(field ?? box.current!).focus()
     const key = (e: KeyboardEvent) => {
       // Only the dialog on top listens
       const open = document.querySelectorAll('.erp-dialog')

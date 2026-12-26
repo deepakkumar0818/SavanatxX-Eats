@@ -89,6 +89,8 @@ export function Dashboard() {
   const { can } = useMe()
   const [bill, setBill] = useState('')
   const loaded = useLoad(range.ready ? `/dashboard${query({ from: range.from, to: range.to })}` : '', 30000)
+  const floor = useLoad(can('tables.view') ? '/floor' : '', 30000)
+  const tables = ((floor.data?.tables ?? []) as Row[]).filter((t) => t.isActive)
   const amount = (n: number) => money(Math.round(n))
   return (
     <Page title='Dashboard' actions={can('orders.create') && <Link className='btn btn-primary' href='/admin/pos'>New order</Link>}>
@@ -98,13 +100,18 @@ export function Dashboard() {
           const t = d.totals
           return (
             <>
-              <div className='erp-stats'>
-                <Stat label='Sales' value={money(t.total)} note={`${t.orders} paid order${t.orders === 1 ? '' : 's'}`} /><Stat label='Average order' value={money(t.average)} />
+              <div className='erp-stats swipe'>
+                <Stat label='Sales' value={money(t.total)} note={`${t.orders} paid order${t.orders === 1 ? '' : 's'}`} /><Stat label='Delivery sales' value={money(d.types.find((x: Row) => x.label === 'Delivery')?.total ?? 0)} /><Stat label='Average order' value={money(t.average)} />
                 {d.seesMoney && <><Stat label='Discounts' value={money(t.discount)} /><Stat label='Refunds' value={money(t.refunds)} /><Stat label='GST collected' value={money(t.tax)} /><Stat label='Net revenue' value={money(t.net)} note='Without GST' />
                   <Stat label='Food cost' value={money(t.cogs)} note={t.costKnown < 100 ? `Known for ${t.costKnown}% of dishes` : undefined} /><Stat label='Gross profit' value={money(t.grossProfit)} /><Stat label='Expenses' value={money(t.expenses)} /><Stat label='Net profit' value={money(t.netProfit)} /></>}
               </div>
               <h2>Right now</h2>
-              <div className='erp-stats'><Stat label='Tables occupied' value={d.now.activeTables} note={`${d.now.freeTables} free, ${d.now.reservedTables} reserved, ${d.now.cleaningTables} to clean`} /><Stat label='In the kitchen' value={d.now.kitchen} note={d.now.late ? `${d.now.late} late` : 'None late'} /><Stat label='Low stock' value={d.now.lowStock} note='ingredients' /><Stat label='At work' value={d.working.length} note='checked in' /><Stat label='Customers' value={num(d.now.customers)} /></div>
+              <div className='erp-stats'><Stat label='Tables occupied' value={d.now.activeTables} note={`${d.now.reservedTables} reserved, ${d.now.cleaningTables} to clean`} /><Stat label='Tables free' value={d.now.freeTables} /><Stat label='Open orders' value={d.now.openOrders} /><Stat label='In the kitchen' value={d.now.kitchen} note={d.now.late ? `${d.now.late} late` : 'None late'} /><Stat label='Low stock' value={d.now.lowStock} note='ingredients' /><Stat label='Dishes off the menu' value={d.now.hiddenDishes} /><Stat label='At work' value={d.working.length} note='checked in' /><Stat label='Customers' value={num(d.now.customers)} /></div>
+              {tables.length > 0 && (
+                <section className='erp-card'><h2>Live tables</h2>
+                  <div className='mini-tables'>{tables.map((x) => <Link key={x.id} href='/admin/floor' className={x.billId || x.mergedInto ? 'occupied' : x.status}><b>{x.tableNumber}</b>{x.billId ? `${money(x.total)} · ${ago(x.occupiedSince)}` : x.mergedInto ? `With ${x.mergedNumber}` : words(x.status)}</Link>)}</div>
+                </section>
+              )}
               <div className='erp-grid'>
                 <section className='erp-card'><h2>Sales</h2><Columns title='Sales' rows={d.sales} value='total' show={amount} /></section>
                 {d.seesMoney && d.cost.length > 1 && <section className='erp-card'><h2>Food cost</h2><Columns title='Food cost' rows={d.cost} value='cost' show={amount} /></section>}
@@ -117,6 +124,7 @@ export function Dashboard() {
                 <section className='erp-card'><h2>Latest payments</h2>{d.payments.length ? <Table rows={d.payments} onOpen={can('orders.view') ? (r) => setBill(r.billId) : undefined} columns={[{ label: 'Order', show: (r) => r.orderNumber }, { label: 'When', show: (r) => when(r.paidAt) }, { label: 'By', show: (r) => words(r.method) }, { label: 'Amount', right: true, show: (r) => money(r.amount) }]} /> : <Empty>No payments yet.</Empty>}</section>
                 <section className='erp-card'><h2>Next bookings</h2>{d.bookings.length ? <Table rows={d.bookings} columns={[{ label: 'Guest', show: (r) => <b>{r.name}</b> }, { label: 'When', show: (r) => when(r.startsAt) }, { label: 'Guests', right: true, show: (r) => r.guests }, { label: 'Status', show: (r) => <Badge value={r.status} /> }]} /> : <Empty>No bookings ahead.</Empty>}</section>
                 <section className='erp-card'><h2>Low stock</h2>{d.low.length ? <Table rows={d.low} columns={[{ label: 'Ingredient', show: (r) => <b>{r.name}</b> }, { label: 'Left', right: true, show: (r) => amountOf(r.currentStock, r.unit) }]} /> : <Empty>Nothing is running low.</Empty>}</section>
+                <section className='erp-card'><h2>Dishes off the menu</h2>{d.hidden.length ? <Table rows={d.hidden} columns={[{ label: 'Dish', show: (r) => <b>{r.name}</b> }, { label: 'Status', right: true, show: (r) => <Badge value={r.status} /> }]} /> : <Empty>Every dish is available.</Empty>}{can('menu.manage') && <Link className='erp-link' href='/admin/list'>Open the menu</Link>}</section>
                 <section className='erp-card'><h2>At work now</h2>{d.working.length ? <Table rows={d.working} columns={[{ label: 'Name', show: (r) => <b>{r.name}</b> }, { label: 'Department', show: (r) => r.department }, { label: 'Since', show: (r) => time(r.checkIn) }]} /> : <Empty>Nobody has checked in.</Empty>}</section>
                 <section className='erp-card'><h2>Latest feedback</h2>{d.feedback.length ? d.feedback.map((x: Row) => <p key={x.id} style={{ padding: '6px 0' }}><span aria-label={`${x.rating} of 5 stars`}>{'★'.repeat(x.rating)}{'☆'.repeat(5 - x.rating)}</span> {x.comment || 'No comment'}<small>{x.customerName} {when(x.createdAt)}</small></p>) : <Empty>No feedback yet.</Empty>}</section>
                 {d.activity.length > 0 && <section className='erp-card'><h2>What staff did</h2>{d.activity.map((x: Row) => <p key={x.id} style={{ padding: '5px 0' }}><b>{x.staffName}</b>: {x.action}<small>{when(x.createdAt)}</small></p>)}</section>}

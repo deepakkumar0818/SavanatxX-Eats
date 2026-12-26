@@ -6,11 +6,13 @@
 .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
 .qr-grid article { background: #fff; color: #111; border-radius: 14px; padding: 18px; text-align: center; box-shadow: var(--shadow-sm); break-inside: avoid; }
 .qr-grid h2 { font-size: 26px; }
-.qr-grid img { width: 100%; max-width: 240px; }
-.qr-actions { display: flex; justify-content: center; gap: 14px; margin-top: 10px; font-size: 14px; }
-.qr-actions a, .qr-actions button { text-decoration: underline; background: none; border: 0; color: var(--gray-700); font-size: 14px; cursor: pointer; padding: 6px 0; }
+.qr-grid img { width: 100%; max-width: 240px; height: auto; }
+.qr-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.qr-actions a, .qr-actions button { display: grid; place-items: center; min-height: 44px; border: 1px solid #dccfbe; border-radius: 10px; background: #fff; color: var(--dark); font-size: 14px; font-weight: 600; cursor: pointer; }
+.qr-actions .qr-new { border-color: #f3b9b6; color: #b42318; }
+@media (max-width: 700px) { .qr-controls .btn { width: 100%; min-height: 48px; } .qr-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); } }
 @media print {
-  .admin-navbar, .admin-sidebar, .qr-controls, .qr-actions { display: none !important; }
+  .admin-navbar, .admin-sidebar, .mobile-nav, .qr-controls, .qr-actions { display: none !important; }
   body, .main-content { background: #fff !important; }
   .main-content { margin: 0 !important; padding: 0 !important; }
   .qr-grid { grid-template-columns: repeat(2, 1fr); }

@@ -8,6 +8,7 @@ import { UserError } from '../utils/UserError.js'
 import { amount, audit, day, flag, id, like, many, maybe, need, nextNumber, none, one, pageOf, paging, route, text } from './http.ts'
 import { getLoyalty } from './offers.ts'
 import { DEFAULT_ROLES, PERMISSIONS, type Permission } from './permissions.ts'
+import { forgetDevice, saveDevice } from './push.ts'
 import { resource } from './resource.ts'
 import { can, forgetStaff, type Staff } from './staff.ts'
 
@@ -208,6 +209,10 @@ peopleRoutes.get('/me', ...route(null, none, async ({ staff }) => ({
   branches: staff.allBranches ? await many('select id, name, code from coterie.branches where is_active order by created_at') : await many('select id, name, code from coterie.branches where id = $1', [staff.branchId]),
   working: staff.id ? await one(`select check_in, check_out from coterie.attendance where employee_id = $1 and day = ${today}`, [staff.id]) : null,
 })))
+/** Notifications of the staff app on this phone. `on: false` means the table for them is not set up yet. */
+const pushToken = z.object({ token: z.string().regex(/^Expo(nent)?PushToken\[[\w-]{10,200}\]$/, 'not valid') })
+peopleRoutes.post('/me/device', ...route(null, pushToken, ({ input, staff }) => saveDevice(input.token, staff.id, staff.branchId)))
+peopleRoutes.post('/me/device/remove', ...route(null, pushToken, ({ input }) => forgetDevice(input.token)))
 peopleRoutes.post('/me/password', ...route(null, z.object({ current: z.string().max(200), next: z.string().min(8, 'use at least 8 characters').max(200) }), async ({ input, staff }) => {
   if (!staff.id) throw new UserError('The shared password is changed in the website settings (ADMIN_PASSWORD).')
   const me = await asSystem(() => one('select password from coterie.employees where id = $1 for update', [staff.id])) as any

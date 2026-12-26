@@ -42,6 +42,7 @@ The message is written for people and can be shown as it is. Addresses ending in
 | POST | `/orders/delivery` | delivery.manage or delivery.own | billId, step, method? |
 | POST | `/orders/rider` | delivery.manage | billId, employeeId? |
 | GET | `/deliveries` | delivery.manage or delivery.own | – |
+| GET | `/deliveries/history` | delivery.manage or delivery.own | page?, q?, from?, to? (a rider sees only their own) |
 
 ## Kitchen, tables and reservations
 
@@ -51,6 +52,8 @@ The message is written for people and can be shown as it is. Addresses ending in
 | POST | `/stations` | menu.manage | id?, name, categories?, sort?, isActive? |
 | POST | `/stations/remove` | menu.manage | id |
 | GET | `/kitchen` | kitchen.view | – |
+| GET | `/kitchen/completed` | kitchen.view | – |
+| GET | `/floor/scan` | tables.view | token (from the QR code of a table) |
 | POST | `/calls/done` | tables.service or kitchen.update | id |
 | POST | `/kitchen/priority` | kitchen.update | ticketId, priority |
 | POST | `/kitchen/station` | kitchen.update | itemId, stationId? |
@@ -62,6 +65,7 @@ The message is written for people and can be shown as it is. Addresses ending in
 | POST | `/floor/join` | orders.edit | tableId, intoId |
 | POST | `/floor/separate` | orders.edit | tableId |
 | GET | `/reservations` | reservations.view | q?, page?, from?, to?, status?, id? |
+| GET | `/reservations/counts` | reservations.view | – |
 | GET | `/reservations/month` | reservations.view | month |
 | GET | `/reservations/tables` | reservations.view | date, time, guests?, except?, durationMins? |
 | POST | `/reservations` | reservations.manage | id?, name, phone, email?, date, time, guests, tableId?, occasion?, specialRequests?, durationMins?, source?, advancePaid?, advanceMethod? |
@@ -134,6 +138,8 @@ The message is written for people and can be shown as it is. Addresses ending in
 | POST | `/employees/login` | staff.manage | id, username, password?, roleId?, allBranches? |
 | GET | `/me` | any staff | – |
 | POST | `/me/password` | any staff | current, next |
+| POST | `/me/device` | any staff | token (phone for notifications) |
+| POST | `/me/device/remove` | any staff | token |
 | POST | `/me/clock` | any staff | action |
 | GET | `/shifts` | staff.view | q?, page?, all? |
 | POST | `/shifts` | attendance.manage | id?, name, startTime, endTime, isActive? |
@@ -263,6 +269,8 @@ The message is written for people and can be shown as it is. Addresses ending in
 | GET | `/api/user/profile` | signed-in customer | Get user profile |
 | POST | `/api/user/profile` | signed-in customer | Update user profile |
 | GET | `/api/user/loyalty` | signed-in customer | Get user loyalty |
+| POST | `/api/user/device` | signed-in customer | Send news about own orders to this phone (`token` from Expo). Answers `on: false` until migration 008 has run |
+| POST | `/api/user/device/remove` | signed-in customer | Stop sending to this phone |
 | POST | `/api/message/add` | everyone | Add message |
 | GET | `/api/message/list` | "messages.view" | List messages |
 | GET | `/api/message/count` | any staff | Count new messages |

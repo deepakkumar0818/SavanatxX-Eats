@@ -3,13 +3,26 @@
 import './Navbar.css'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { saveBranch } from '../../auth'
 import { useLoad } from '../../erp/api'
+import { titleOfPath } from '../../erp/menu'
 import { useMe } from '../../erp/ui'
 
+/** Shown to people who may see more than one branch. */
+export const BranchPick = () => {
+  const { me, branches } = useMe()
+  if (branches.length < 2) return null
+  return (
+    <select className='navbar-branch' aria-label='Branch' value={me.branchId} onChange={(e) => { saveBranch(e.target.value); window.location.reload() }}>
+      {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+    </select>
+  )
+}
+
 const Navbar = ({ onSignOut, onMenu }: { onSignOut: () => void; onMenu: () => void }) => {
-  const { me, branches, can } = useMe()
+  const { me, can } = useMe()
+  const pathname = usePathname() ?? ''
   const { data } = useLoad<{ alerts: { kind: string; text: string; link: string }[] }>('/alerts', 30000)
   const [open, setOpen] = useState(false)
   const bell = useRef<HTMLDivElement>(null)
@@ -27,15 +40,12 @@ const Navbar = ({ onSignOut, onMenu }: { onSignOut: () => void; onMenu: () => vo
   return (
     <nav className='admin-navbar' aria-label='Top bar'>
       <div className='navbar-left'>
-        <button type='button' className='navbar-notifications' aria-label='Show or hide the menu' onClick={onMenu}>
+        <button type='button' className='navbar-notifications menu-button' aria-label='Show or hide the menu' onClick={onMenu}>
           <svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'><path d='M4 6h16M4 12h16M4 18h16' /></svg>
         </button>
         <img className='logo' src='/logo.png' alt='The Coterie House' />
-        {branches.length > 1 && (
-          <select className='navbar-branch' aria-label='Branch' value={me.branchId} onChange={(e) => { saveBranch(e.target.value); window.location.reload() }}>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        )}
+        <span className='page-title' aria-hidden='true'>{titleOfPath(pathname)}</span>
+        <BranchPick />
       </div>
       <div className='navbar-right'>
         {can('orders.view') && (
@@ -61,7 +71,7 @@ const Navbar = ({ onSignOut, onMenu }: { onSignOut: () => void; onMenu: () => vo
         </div>
         <Link href='/admin/me' className='navbar-profile'><span className='profile-info'><span className='profile-name'>{me.name}</span><span className='profile-role'>{me.role}</span></span>
           <svg className='profile-icon' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'><path d='M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0' /></svg><span className='sr'>My page</span></Link>
-        <button type='button' className='btn btn-secondary' onClick={onSignOut}>Sign out</button>
+        <button type='button' className='btn btn-secondary sign-out-button' onClick={onSignOut}>Sign out</button>
       </div>
     </nav>
   )

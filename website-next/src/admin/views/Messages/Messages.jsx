@@ -6,10 +6,13 @@ import { toast } from 'react-toastify'
 import './Messages.css'
 import { API_URL } from '../../config'
 import { usePolling } from '../../components/usePolling'
+import { Counters, Empty, Skeleton, Tabs } from '../../erp/ui'
+import { whatsappLink } from '../../erp/format'
 
 const Messages = () => {
   const { data, offline, refresh } = usePolling(`${API_URL}/api/message/list`, 60000)
   const [showDone, setShowDone] = useState(false)
+  const [kind, setKind] = useState('')
 
   const setStatus = async (id, status) => {
     try {
@@ -21,23 +24,25 @@ const Messages = () => {
     refresh()
   }
 
-  if (!data) return <p role='status'>{offline ? 'Cannot reach the server. Trying again…' : 'Loading messages…'}</p>
+  if (!data) return offline ? <p role='alert'>Cannot reach the server. Trying again…</p> : <Skeleton />
 
-  const shown = data.messages.filter((message) => (message.status === 'done') === showDone)
+  const ofKind = data.messages.filter((message) => !kind || (message.type === 'event') === (kind === 'event'))
+  const done = ofKind.filter((message) => message.status === 'done')
+  const waiting = ofKind.filter((message) => message.status !== 'done')
+  const shown = showDone ? done : waiting
 
   return (
     <div className='messages-page'>
       <h1>Messages</h1>
       <p>From the Contact and Parties & Events pages of your website.</p>
-      <div className='msg-tabs'>
-        <button type='button' aria-pressed={!showDone} onClick={() => setShowDone(false)}>To answer</button>
-        <button type='button' aria-pressed={showDone} onClick={() => setShowDone(true)}>Done</button>
-      </div>
+      <Counters value={showDone ? 'done' : 'new'} onChange={(key) => setShowDone(key === 'done')} items={[['new', 'To answer', waiting.length, 'warn'], ['done', 'Answered', done.length, 'good']]} />
+      <Tabs tabs={[['', 'All'], ['contact', 'Customer questions'], ['event', 'Events and parties']]} value={kind} onChange={setKind} />
       {offline && <p role='alert'>Not connected. New messages are not showing.</p>}
-      {shown.length === 0 && <p>{showDone ? 'Nothing here yet.' : 'You have answered everything.'}</p>}
+      {shown.length === 0 && <Empty>{showDone ? 'Nothing here yet.' : 'You have answered everything.'}</Empty>}
       {shown.map((message) => (
         <article key={message._id}>
           <div className='msg-top'>
+            <i aria-hidden='true'>{message.name.slice(0, 1).toUpperCase()}</i>
             <h2>{message.name}</h2>
             <span className={message.type}>{message.type === 'event' ? 'Event' : 'Contact'}</span>
             <time dateTime={message.createdAt}>
@@ -50,9 +55,11 @@ const Messages = () => {
               : message.subject}
           </p>
           {message.message && <p className='msg-text'>{message.message}</p>}
+          <p className='msg-contact'>{[message.phone, message.email].filter(Boolean).join(' · ')}</p>
           <div className='msg-actions'>
-            {message.phone && <a href={`tel:${message.phone.replace(/[^\d+]/g, '')}`}>Call {message.phone}</a>}
-            {message.email && <a href={`mailto:${encodeURIComponent(message.email)}`}>{message.email}</a>}
+            {message.phone && <a href={`tel:${message.phone.replace(/[^\d+]/g, '')}`}>Call</a>}
+            {whatsappLink(message.phone) && <a href={whatsappLink(message.phone)} target='_blank' rel='noreferrer'>WhatsApp</a>}
+            {message.email && <a href={`mailto:${encodeURIComponent(message.email)}?subject=${encodeURIComponent(`Re: ${message.subject}`)}`}>Email</a>}
             <button type='button' onClick={() => setStatus(message._id, showDone ? 'new' : 'done')}>
               {showDone ? 'Move back' : 'Mark as done'}
             </button>

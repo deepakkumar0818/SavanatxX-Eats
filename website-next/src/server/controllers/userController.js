@@ -1,5 +1,6 @@
 import { isDuplicate } from "../config/db.js";
 import { customers } from "../db/tables.js";
+import { forgetCustomerDevice, saveCustomerDevice } from "../erp/push.ts";
 import { getLoyalty } from "../services/pricing.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
@@ -132,6 +133,20 @@ const updateUserProfile = async (req, res) => {
     }
 };
 
+/** Switches notifications about the customer's own orders on or off for one phone. */
+const device = (work) => async (req, res) => {
+    const token = String(req.body.token ?? "");
+    if (!/^Expo(nent)?PushToken\[[\w-]{10,200}\]$/.test(token)) return res.json({ success: false, message: "This phone cannot be used for notifications." });
+    try {
+        res.json({ success: true, ...(await work(token, req.userId)) });
+    } catch (error) {
+        console.error("Saving a phone:", error.message);
+        res.json({ success: false, message: "Could not save. Please try again." });
+    }
+};
+const addDevice = device(saveCustomerDevice);
+const removeDevice = device(async (token, userId) => { await forgetCustomerDevice(token, userId); });
+
 const getUserLoyalty = async (req, res) => {
     try {
         res.json({ success: true, loyalty: await getLoyalty(req.userId) });
@@ -141,4 +156,4 @@ const getUserLoyalty = async (req, res) => {
     }
 };
 
-export { registerUser, loginUser, getUserProfile, updateUserProfile, getUserLoyalty };
+export { registerUser, loginUser, getUserProfile, updateUserProfile, getUserLoyalty, addDevice, removeDevice };

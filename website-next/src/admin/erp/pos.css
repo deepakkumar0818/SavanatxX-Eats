@@ -23,16 +23,14 @@
 .pos-options button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .pos-jump { display: none; }
 @media (max-width: 1250px) { .pos { grid-template-columns: minmax(0, 1fr) minmax(280px, 320px); } .pos-dishes { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
-@media (max-width: 1000px) { .pos-jump { display: flex; justify-content: center; position: sticky; bottom: 12px; z-index: 5; } .pos-order { scroll-margin-top: 80px; } .pos { grid-template-columns: 1fr; } .pos-order { position: static; max-height: none; } .pos-dishes { max-height: 55vh; overflow-y: auto; } }
-/* One row of categories to swipe, so the dishes stay in view */
-@media (max-width: 700px) { .pos-menu .erp-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; } .pos-menu .erp-tabs button { flex: none; } }
+@media (max-width: 1023px) { .pos-jump { display: flex; justify-content: center; position: sticky; bottom: calc(var(--nav-height) + 12px); z-index: 5; } .pos-order { scroll-margin-top: 80px; } .pos { grid-template-columns: 1fr; } .pos-order { position: static; max-height: none; } .pos-dishes { max-height: 58dvh; overflow-y: auto; overscroll-behavior: contain; } .pos-step button { width: 44px; height: 44px; } }
 @media (max-width: 500px) { .pos-dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* One order */
 .od { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 22px; }
 .od-items { list-style: none; display: grid; gap: 10px; }
 .od-items li { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 10px; align-items: center; font-size: 15px; }
-.od-items .gone { text-decoration: line-through; color: #6b5a57; }
+.od-items .gone { text-decoration: line-through; color: var(--muted); }
 .od-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .od-events { list-style: none; display: grid; gap: 6px; font-size: 13px; }
 .od-pay { display: grid; gap: 10px; }
@@ -57,7 +55,7 @@
 
 /* Reservations calendar */
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.cal > span { font-size: 12px; text-align: center; color: #6b5a57; }
+.cal > span { font-size: 12px; text-align: center; color: var(--muted); }
 .cal button { min-height: 64px; border: 1px solid #eadfd0; border-radius: 10px; background: #fff; padding: 6px; text-align: left; font-size: 14px; color: var(--dark); cursor: pointer; }
 .cal button[aria-pressed='true'] { border: 2px solid var(--primary); }
 .cal button small { font-size: 11px; font-weight: 600; color: var(--primary); }

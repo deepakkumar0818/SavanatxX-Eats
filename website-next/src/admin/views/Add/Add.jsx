@@ -1,25 +1,21 @@
 'use client';
 
-import { useEffect } from "react";
 import "./Add.css";
-import { assets } from "../../assets/assets";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import DishFields, { emptyDetails } from "../../components/DishFields/DishFields";
 import { photoProblem } from "../../photo";
 import { DISH_CATEGORIES } from "../../../utils/category";
 
+const EMPTY = { name: "", description: "", category: "Salad", price: "", status: "available" };
+
 const Add = ({url}) => {
   const [image, setImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [data, setData] = useState({
-    name: "",
-    description: "",
-    category: "Salad",
-    price: "",
-  });
+  const [data, setData] = useState(EMPTY);
 
+  const photoField = useRef(null);
   const [details, setDetails] = useState(emptyDetails);
 
   const handleSubmit = (e) => {
@@ -30,6 +26,11 @@ const Add = ({url}) => {
 
   const OnSubmitHandler = async (e) => {
     e.preventDefault();
+    if (!image) {
+      toast.error("Please choose a photo of the dish.");
+      photoField.current.scrollIntoView({ block: "center" });
+      return;
+    }
     setIsSubmitting(true);
     
     const form = new FormData();
@@ -37,6 +38,7 @@ const Add = ({url}) => {
     form.append("description", data.description);
     form.append("category", data.category);
     form.append("price", Number(data.price));
+    form.append("status", data.status);
     form.append("image", image);
     form.append("isVeg", details.isVeg);
     form.append("spice", details.spice);
@@ -51,12 +53,7 @@ const Add = ({url}) => {
     try {
       const response = await axios.post(`${url}/api/food/add`, form);
       if (response.data.success) {
-        setData({
-          name: "",
-          description: "",
-          category: "Salad",
-          price: "",
-        });
+        setData(EMPTY);
         setImage(false);
         setDetails(emptyDetails);
         toast.success(response.data.message);
@@ -83,7 +80,7 @@ const Add = ({url}) => {
           {/* Image Upload */}
           <div className="form-section">
             <h3>Product Image</h3>
-            <div className="image-upload-area">
+            <div className="image-upload-area" ref={photoField}>
               <label htmlFor="image" className="upload-label">
                 {image ? (
                   <img src={URL.createObjectURL(image)} alt="Preview" className="preview-img" />
@@ -94,7 +91,7 @@ const Add = ({url}) => {
                       <circle cx="8.5" cy="8.5" r="1.5"/>
                       <polyline points="21 15 16 10 5 21"/>
                     </svg>
-                    <span>Click to upload image</span>
+                    <span>Tap to add a photo</span>
                     <span className="upload-hint">PNG or JPG, up to 4 MB</span>
                   </div>
                 )}
@@ -102,18 +99,17 @@ const Add = ({url}) => {
               <input
                 onChange={(e) => {
                   const file = e.target.files[0];
+                  e.target.value = '';
                   if (!file) return;
                   const problem = photoProblem(file);
                   if (problem) {
-                    e.target.value = '';
                     setImage(false);
                     toast.error(problem);
                   } else setImage(file);
                 }}
                 type="file"
                 id="image"
-                hidden
-                required
+                className="sr"
                 accept="image/*"
               />
               {image && (
@@ -172,7 +168,17 @@ const Add = ({url}) => {
                   placeholder="Enter price"
                   required
                   min="0"
+                  step="any"
+                  inputMode="decimal"
                 />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="dish-status">On the menu</label>
+                <select id="dish-status" onChange={handleSubmit} name="status" value={data.status}>
+                  <option value="available">Available now</option>
+                  <option value="unavailable">Unavailable, show it later</option>
+                </select>
               </div>
             </div>
           </div>
@@ -185,7 +191,7 @@ const Add = ({url}) => {
           {/* Submit Button */}
           <div className="form-actions">
             <button type="button" className="btn-cancel" onClick={() => {
-              setData({ name: "", description: "", category: "Salad", price: "" });
+              setData(EMPTY);
               setImage(false);
               setDetails(emptyDetails);
             }}>

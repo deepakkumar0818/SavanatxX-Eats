@@ -21,6 +21,7 @@ export default function Kitchen() {
   const { can } = useMe()
   const [soundOn, setSoundOn] = useState(false)
   const [station, setStation] = useState('')
+  const [tab, setTab] = useState('new') // on phones one column at a time
   const audio = useRef<AudioContext | null>(null)
   const seen = useRef<Set<string> | null>(null)
 
@@ -84,7 +85,7 @@ export default function Kitchen() {
           </select>
         )}
         {!soundOn && <button type='button' className='sound' onClick={startSound}>🔔 Tap to turn on sound</button>}
-        <Link href='/admin/dashboard'>Dashboard</Link>
+        <Link href='/admin/dashboard' className='k-back'>Dashboard</Link>
       </header>
       {error && <p className='k-offline' role='alert'>Not connected. New orders are not showing. Trying again…</p>}
 
@@ -101,7 +102,9 @@ export default function Kitchen() {
       )}
 
       {data ? (
-        <div className='k-board'>
+        <>
+        <div className='k-tabs' role='group' aria-label='Status'>{COLUMNS.map((c, n) => <button type='button' key={c.key} className={c.key} aria-pressed={tab === c.key} onClick={() => setTab(c.key)}><b>{tickets.filter((t) => columnOf(t) === n).length}</b>{c.title}</button>)}</div>
+        <div className='k-board' data-tab={tab}>
           {COLUMNS.map(({ key, title, has, next, action }, n) => {
             const here = tickets.filter((t) => columnOf(t) === n)
             return (
@@ -158,6 +161,7 @@ export default function Kitchen() {
             )
           })}
         </div>
+        </>
       ) : !error && <p className='k-none'>Loading orders…</p>}
     </main>
   )

@@ -230,7 +230,8 @@ businessRoutes.get('/dashboard', ...route('dashboard.view', period, async ({ inp
               (select count(*) from coterie.dining_tables where branch_id = $1 and is_active and status = 'reserved') as reserved_tables, (select count(*) from coterie.dining_tables where branch_id = $1 and is_active and status = 'cleaning') as cleaning_tables,
               (select count(*) from coterie.dine_orders where branch_id = $1 and status in ('New', 'Accepted', 'Cooking')) as kitchen, (select count(*) from coterie.dine_orders where branch_id = $1 and status in ('New', 'Accepted', 'Cooking')
                   and created_at < now() - make_interval(mins => ready_in_minutes)) as late,
-              (select count(*) from coterie.customers) as customers, (select count(*) from coterie.inventory_items where branch_id = $1 and is_active and reorder_level > 0 and current_stock <= reorder_level) as low_stock`, [b])
+              (select count(*) from coterie.dine_bills where branch_id = $1 and stage not in ('Completed', 'Cancelled', 'Refunded', 'Pending')) as open_orders,
+              (select count(*) from coterie.foods where (branch_id is null or branch_id = $1) and status <> 'available') as hidden_dishes, (select count(*) from coterie.customers) as customers, (select count(*) from coterie.inventory_items where branch_id = $1 and is_active and reorder_level > 0 and current_stock <= reorder_level) as low_stock`, [b])
     const oneDay = input.from === input.to
     return {
       totals: money ? t : { orders: t.orders, average: t.average, gross: t.gross, total: t.total }, now, seesMoney: money,
@@ -241,6 +242,7 @@ businessRoutes.get('/dashboard', ...route('dashboard.view', period, async ({ inp
           where b.branch_id = $1 and b.status = 'paid' and i.status <> 'Cancelled' and (b.paid_at at time zone 'Asia/Kolkata')::date between $2 and $3 group by 1 order by 1`, args) : [],
       live: await many(`select id, order_number, channel, order_type, table_number, customer_name, stage, total, created_at from coterie.dine_bills where branch_id = $1 and stage not in ('Completed', 'Cancelled', 'Refunded', 'Pending') order by created_at desc limit 10`, [b]),
       payments: await many(`select p.id, b.order_number, p.method, p.amount, p.paid_at, p.bill_id from coterie.dine_payments p join coterie.dine_bills b on b.id = p.bill_id where p.branch_id = $1 and p.status = 'paid' order by p.paid_at desc limit 8`, [b]),
+      hidden: await many(`select id, name, category, status from coterie.foods where (branch_id is null or branch_id = $1) and status <> 'available' order by name limit 8`, [b]),
       low: await many('select id, name, unit, current_stock, reorder_level from coterie.inventory_items where branch_id = $1 and is_active and reorder_level > 0 and current_stock <= reorder_level order by current_stock / reorder_level limit 8', [b]),
       working: await many(`select e.id, e.name, e.department, a.check_in from coterie.attendance a join coterie.employees e on e.id = a.employee_id where a.branch_id = $1 and a.check_out is null and a.check_in > now() - interval '20 hours' order by a.check_in`, [b]),
       bookings: await many(`select id, name, time, guests, table_number, status, starts_at from coterie.bookings where branch_id = $1 and status in ('Pending', 'Confirmed') and starts_at >= now() - interval '1 hour' order by starts_at limit 8`, [b]),

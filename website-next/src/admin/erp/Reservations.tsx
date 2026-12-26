@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { TIME_SLOTS } from '../../utils/timeSlots'
 import { get, post, useLoad, type Row } from './api'
 import { day, money, today, words } from './format'
-import { ask, Badge, Dialog, Facts, FormDialog, List, Page, Pick, Tabs, useAct, useMe, useVersion } from './ui'
+import { ask, Badge, Counters, DateRange, Dialog, Facts, FormDialog, List, Page, Pick, Tabs, useAct, useMe, useVersion } from './ui'
 import { OrderDialog } from './OrderDialog'
 import './pos.css'
 
@@ -58,21 +58,32 @@ export default function Reservations({ find = '' }: { find?: string }) {
   const [tab, setTab] = useState(find ? 'all' : 'day')
   const [date, setDate] = useState(today())
   const [status, setStatus] = useState('')
+  const [days, setDays] = useState({ from: '', to: '' })
+  const counts = useLoad('/reservations/counts', 30000)
   const [open, setOpen] = useState<Row | null>(null)
   const [form, setForm] = useState<Row | null>(null)
   const [bill, setBill] = useState('')
   const { version, changed } = useVersion()
+  const { refresh: recount } = counts
+  useEffect(() => { if (version) recount() }, [version, recount])
+  const n = counts.data
+  // "today" is a day, the others are states of a booking
+  const isToday = days.from === today() && days.to === today()
+  const show = (key: string) => { setTab('all'); setStatus(key === 'today' ? '' : key); setDays(key === 'today' ? { from: today(), to: today() } : { from: '', to: '' }) }
   const manage = can('reservations.manage')
   const change = async (path: string, body: Row, done: string) => { if (await act(async () => { const r = await post(path, body); if (r.billId) setBill(r.billId) }, done)) { setOpen(null); changed() } }
   useEffect(() => { if (find) get(`/reservations?id=${find}`).then(({ rows }) => rows[0] && setOpen(rows[0]), () => {}) }, [find])
 
   return (
     <Page title='Reservations' actions={manage && <button type='button' className='btn btn-primary' onClick={() => setForm({ date, guests: 2, source: 'phone' })}>New booking</button>}>
+      <Counters value={tab === 'all' ? (isToday && !status ? 'today' : !days.from && !days.to ? status : '-') : '-'} onChange={show} items={[
+        ['', 'All bookings', n?.total], ['today', 'Today', n?.today, 'busy'], ['Pending', 'Pending', n?.pending, 'warn'], ['Confirmed', 'Confirmed', n?.confirmed, 'good'], ['Completed', 'Completed', n?.completed, 'info'], ['Cancelled', 'Cancelled', n?.cancelled, 'bad'],
+      ]} />
       <Tabs tabs={[['day', 'Calendar'], ['all', 'All bookings']]} value={tab} onChange={setTab} />
       {tab === 'day' && <Month chosen={date} onChoose={setDate} version={version} />}
       {tab === 'day' && <h2>{day(date)}</h2>}
       <List path='/reservations' version={version} everyMs={30000} search='Name, phone or email' empty={tab === 'day' ? 'No bookings on this day.' : 'No bookings yet.'} onOpen={setOpen}
-        params={{ status, ...(tab === 'day' && { from: date, to: date }) }} filters={<Pick label='Status' value={status} onChange={setStatus} options={STATUSES} />}
+        params={{ status, ...(tab === 'day' ? { from: date, to: date } : days) }} filters={<><Pick label='Status' value={status} onChange={setStatus} options={STATUSES} />{tab === 'all' && <DateRange from={days.from} to={days.to} onChange={(from, to) => setDays({ from, to })} />}</>}
         columns={[
           { label: 'Guest', show: (r) => <>{r.name}<small>{r.phone}</small></> }, { label: 'When', show: (r) => <span>{r.time}<small>{day(r.startsAt ?? r.date)}</small></span> },
           { label: 'Guests', show: (r) => r.guests }, { label: 'Table', show: (r) => r.tableNumber || 'Not chosen' }, { label: 'Status', show: (r) => <Badge value={r.status} /> },

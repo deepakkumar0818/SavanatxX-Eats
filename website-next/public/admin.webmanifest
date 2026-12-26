@@ -1,0 +1,21 @@
+{
+  "id": "/admin",
+  "name": "The Coterie House Staff",
+  "short_name": "Coterie Staff",
+  "description": "Orders, kitchen, tables, menu and stock of The Coterie House.",
+  "start_url": "/admin/dashboard",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#f7f2e9",
+  "theme_color": "#8f1d1d",
+  "icons": [
+    { "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/app/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New order", "url": "/admin/pos" },
+    { "name": "Orders", "url": "/admin/orders" },
+    { "name": "Kitchen", "url": "/admin/kitchen" }
+  ]
+}

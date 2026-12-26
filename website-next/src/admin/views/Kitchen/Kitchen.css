@@ -1,4 +1,4 @@
-.kitchen-page { min-height: 100vh; background: #1d0e0d; color: #f3f4f6; padding: 16px; }
+.kitchen-page { min-height: 100dvh; background: #1d0e0d; color: #f3f4f6; padding: 16px; }
 .kitchen-page header { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
 .kitchen-page h1 { color: var(--brand-gold); font-size: 26px; margin-right: auto; }
 .kitchen-page header a { text-decoration: underline; padding: 10px; }
@@ -29,7 +29,6 @@
 .k-buttons button { background: #e5e7eb; color: #1f2937; }
 .k-buttons .main { flex: 1; background: #166534; color: #fff; }
 .k-none { color: #9ca3af; text-align: center; padding: 16px; }
-@media (max-width: 800px) { .k-board { grid-template-columns: 1fr; } .kitchen-page header { flex-wrap: wrap; } }
 .kitchen-page select { min-height: 48px; font-size: 16px; border-radius: 10px; padding: 0 12px; background: #331a18; color: #fff; border: 1px solid #7a5b52; }
 .k-meta { font-size: 14px; color: #4b5563; margin-top: 4px; }
 .k-meta b { color: #b91c1c; }
@@ -43,3 +42,28 @@
 .k-move summary { padding: 8px 0; cursor: pointer; }
 .k-move label { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; }
 .k-move select { min-height: 40px; padding: 4px 8px; border: 1px solid #bbb; border-radius: 8px; background: #fff; font-size: 14px; }
+
+.k-tabs { display: none; }
+@media (max-width: 1023px) {
+  .kitchen-page { padding: 14px 14px calc(var(--nav-height) + 20px); }
+  .kitchen-page header { flex-wrap: wrap; gap: 10px; }
+  .kitchen-page header:not(:has(select, button)) { display: none; }
+  .kitchen-page h1, .k-back { display: none; }
+  .kitchen-page header select, .kitchen-page .sound { flex: 1 1 150px; }
+  .k-calls { min-height: 0; }
+}
+@media (max-width: 800px) {
+  .k-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; position: sticky; top: var(--navbar-height); z-index: 5; margin: 0 -14px 12px; padding: 8px 14px; background: #1d0e0d; }
+  .kitchen-page .k-tabs button { --tone: #60a5fa; display: grid; justify-items: center; align-content: center; min-height: 60px; padding: 6px 4px; border-bottom: 4px solid var(--tone); background: #331a18; color: #f3f4f6; font-size: 14px; line-height: 1.2; }
+  .kitchen-page .k-tabs .cooking { --tone: #fb923c; }
+  .kitchen-page .k-tabs .ready { --tone: #4ade80; }
+  .kitchen-page .k-tabs [aria-pressed='true'] { background: var(--tone); color: #1d0e0d; }
+  .k-tabs b { font-size: 20px; }
+  .k-board { grid-template-columns: minmax(0, 1fr); }
+  .k-board[data-tab='new'] > :not(.new), .k-board[data-tab='cooking'] > :not(.cooking), .k-board[data-tab='ready'] > :not(.ready) { display: none; }
+  .k-column { padding: 0; border: 0; background: none; }
+  .k-column h2 { display: none; }
+  .k-buttons { flex-wrap: wrap; }
+  .kitchen-page .k-buttons .main { flex: 1 1 100%; min-height: 56px; font-size: 18px; }
+  .k-buttons button { flex: 1; }
+}

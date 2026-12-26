@@ -7,6 +7,7 @@ import { toast } from 'react-toastify'
 import './Dashboard.css'
 import { API_URL } from '../../config'
 import { usePolling } from '../../components/usePolling'
+import { ask } from '../../erp/ui'
 
 const LOW_STOCK = 5
 const rupees = (value) => `₹${Number(value || 0).toLocaleString('en-IN')}`
@@ -59,8 +60,8 @@ const Dashboard = () => {
     refresh()
   }
 
-  const takeCash = (table) => {
-    if (window.confirm(`Mark ${rupees(table.remaining)} for Table ${table.tableNumber} as paid in cash?`)) {
+  const takeCash = async (table) => {
+    if (await ask({ title: `Table ${table.tableNumber}: ${rupees(table.remaining)} paid in cash?`, yes: 'Yes, paid' })) {
       save('/api/dine/bill/cash', { billId: table.billId }, `Table ${table.tableNumber} is paid`)
     }
   }

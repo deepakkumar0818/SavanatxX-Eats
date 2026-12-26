@@ -1,22 +1,28 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import './List.css'
 import { toast } from "react-toastify";
 import axios from 'axios'
 import DishFields, { emptyDetails } from '../../components/DishFields/DishFields'
-import { photoProblem } from '../../photo'
+import { photoProblem, smallPhoto } from '../../photo'
+import { ask, Counters, Empty, Problem, Skeleton, Tabs } from '../../erp/ui'
 import { DISH_CATEGORIES, categoryLabel, cleanCategory, isSameCategory, uniqueCategories } from '../../../utils/category'
+
+const STATUSES = [['available', 'Available'], ['unavailable', 'Unavailable'], ['out_of_stock', 'Out of stock']]
 
 const List = ({ url, search = '' }) => {
   const [list, setList] = useState([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [searchTerm, setSearchTerm] = useState(search)
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [selectedStatus, setSelectedStatus] = useState('All')
 
+  // The dishes stay on screen while they are read again, so nobody loses their place
   const fetchList = async () => {
-    setLoading(true)
+    setFailed(false)
     try {
       const response = await axios.get(`${url}/api/food/list?all=1`)
       if(response.data.success){
@@ -25,6 +31,7 @@ const List = ({ url, search = '' }) => {
         toast.error(response.data.message)
       }
     } catch (error) {
+      setFailed(true)
       toast.error("Failed to fetch items")
     }
     setLoading(false)
@@ -93,8 +100,8 @@ const List = ({ url, search = '' }) => {
   }
 
   const deleteFood = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to delete "${name}"?`)) return;
-    
+    if (!(await ask({ title: `Delete ${name}?`, text: 'To hide it for a while, choose Unavailable instead.', yes: 'Delete', danger: true }))) return;
+
     try {
       const response = await axios.post(`${url}/api/food/remove`, { id });
       if (response.data.success) {
@@ -129,14 +136,6 @@ const List = ({ url, search = '' }) => {
   // Get unique categories
   const categories = ['All', ...uniqueCategories(list)]
 
-  // Status options
-  const statusOptions = [
-    { value: 'All', label: 'All Status' },
-    { value: 'available', label: 'Available' },
-    { value: 'unavailable', label: 'Unavailable' },
-    { value: 'out_of_stock', label: 'Out of Stock' }
-  ]
-
   // Get status counts
   const statusCounts = {
     available: list.filter(item => item.status === 'available' || !item.status).length,
@@ -160,197 +159,47 @@ const List = ({ url, search = '' }) => {
           <h1>Menu Items</h1>
           <p>Manage your restaurant menu</p>
         </div>
-        <button className="btn-refresh" onClick={fetchList}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-          </svg>
-          Refresh
-        </button>
-      </div>
-
-      {/* Stats */}
-      <div className="list-stats">
-        <div className="stat-card">
-          <div className="stat-icon total">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
-              <line x1="3" y1="6" x2="21" y2="6"/>
-            </svg>
-          </div>
-          <div className="stat-info">
-            <span className="stat-number">{list.length}</span>
-            <span className="stat-label">Total Items</span>
-          </div>
-        </div>
-        <div className="stat-card available">
-          <div className="stat-icon available">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-              <polyline points="22 4 12 14.01 9 11.01"/>
-            </svg>
-          </div>
-          <div className="stat-info">
-            <span className="stat-number">{statusCounts.available}</span>
-            <span className="stat-label">Available</span>
-          </div>
-        </div>
-        <div className="stat-card unavailable">
-          <div className="stat-icon unavailable">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-            </svg>
-          </div>
-          <div className="stat-info">
-            <span className="stat-number">{statusCounts.unavailable}</span>
-            <span className="stat-label">Unavailable</span>
-          </div>
-        </div>
-        <div className="stat-card out-of-stock">
-          <div className="stat-icon out-of-stock">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-          </div>
-          <div className="stat-info">
-            <span className="stat-number">{statusCounts.out_of_stock}</span>
-            <span className="stat-label">Out of Stock</span>
-          </div>
+        <div className="erp-actions">
+          <button type="button" className="btn btn-secondary" onClick={fetchList}>Refresh</button>
+          <Link className="btn btn-primary" href="/admin/add">Add a dish</Link>
         </div>
       </div>
 
-      {/* Filters */}
+      <Counters value={selectedStatus} onChange={setSelectedStatus} items={[
+        ['All', 'All dishes', list.length], ['available', 'Available', statusCounts.available, 'good'],
+        ['unavailable', 'Unavailable', statusCounts.unavailable, 'warn'], ['out_of_stock', 'Out of stock', statusCounts.out_of_stock, 'bad'],
+      ]} />
+
       <div className="list-filters">
-        <div className="search-box">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="8"/>
-            <path d="m21 21-4.35-4.35"/>
-          </svg>
-          <input 
-            type="text" 
-            placeholder="Search items..." 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        <div className="filter-groups">
-          <div className="category-filter">
-            <span className="filter-label">Category:</span>
-            {categories.map((cat, idx) => (
-              <button 
-                key={idx}
-                className={`filter-btn ${selectedCategory === cat ? 'active' : ''}`}
-                onClick={() => setSelectedCategory(cat)}
-              >
-                {categoryLabel(cat)}
-              </button>
-            ))}
-          </div>
-          <div className="status-filter">
-            <span className="filter-label">Status:</span>
-            {statusOptions.map((opt, idx) => (
-              <button 
-                key={idx}
-                className={`filter-btn status-btn ${selectedStatus === opt.value ? 'active' : ''} ${opt.value !== 'All' ? opt.value : ''}`}
-                onClick={() => setSelectedStatus(opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <input type="search" aria-label="Search dishes" placeholder="Search dishes" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+        <Tabs tabs={categories.map((name) => [name, categoryLabel(name)])} value={selectedCategory} onChange={setSelectedCategory} />
       </div>
 
-      {/* Items Grid */}
-      {loading ? (
-        <div className="loading-state">
-          <div className="spinner-large"></div>
-          <p>Loading items...</p>
-        </div>
-      ) : filteredList.length === 0 ? (
-        <div className="empty-state">
-          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="8" x2="12" y2="12"/>
-            <line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-          <p>No items found</p>
-          <span>Try adjusting your search or filter</span>
-        </div>
-      ) : (
+      {loading ? <Skeleton /> : failed && list.length === 0 ? <Problem text="The dishes could not be loaded. Check the connection." retry={fetchList} />
+        : filteredList.length === 0 ? <Empty>{list.length ? 'No dish fits this search or filter.' : 'No dishes yet. Add your first one.'}</Empty> : (
         <div className="items-grid">
-          {filteredList.map((item, index) => {
-            const itemStatus = item.status || 'available';
+          {filteredList.map((item) => {
+            const status = item.status || 'available'
             return (
-              <div key={index} className={`item-card ${itemStatus !== 'available' ? 'inactive' : ''}`}>
+              <article key={item._id} className={`item-card ${status}`}>
                 <div className="item-image">
-                  <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
+                  <img src={smallPhoto(item.image)} alt="" loading="lazy" decoding="async" />
                   <span className="item-category">{categoryLabel(item.category)}</span>
-                  <span className={`item-status-badge ${itemStatus}`}>
-                    {itemStatus === 'available' && '✓ Available'}
-                    {itemStatus === 'unavailable' && '✗ Unavailable'}
-                    {itemStatus === 'out_of_stock' && '⚠ Out of Stock'}
-                  </span>
                 </div>
                 <div className="item-details">
-                  <h3>{item.name}</h3>
-                  <p className="item-description">{item.description?.slice(0, 60)}...</p>
-                  
-                  {/* Status Controls */}
-                  <div className="status-controls">
-                    <span className="status-label">Status:</span>
-                    <div className="status-buttons">
-                      <button 
-                        className={`status-toggle available ${itemStatus === 'available' ? 'active' : ''}`}
-                        onClick={() => updateStatus(item._id, 'available')}
-                        title="Mark as Available"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <polyline points="20 6 9 17 4 12"/>
-                        </svg>
-                      </button>
-                      <button 
-                        className={`status-toggle unavailable ${itemStatus === 'unavailable' ? 'active' : ''}`}
-                        onClick={() => updateStatus(item._id, 'unavailable')}
-                        title="Mark as Unavailable"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <line x1="18" y1="6" x2="6" y2="18"/>
-                          <line x1="6" y1="6" x2="18" y2="18"/>
-                        </svg>
-                      </button>
-                      <button 
-                        className={`status-toggle out_of_stock ${itemStatus === 'out_of_stock' ? 'active' : ''}`}
-                        onClick={() => updateStatus(item._id, 'out_of_stock')}
-                        title="Mark as Out of Stock"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <circle cx="12" cy="12" r="10"/>
-                          <line x1="12" y1="8" x2="12" y2="12"/>
-                          <line x1="12" y1="16" x2="12.01" y2="16"/>
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="item-footer">
-                    <span className="item-price">₹{item.price}</span>
-                    <button className="edit-btn" onClick={() => openEdit(item)}>Edit</button>
-                    <button 
-                      className="delete-btn"
-                      onClick={() => deleteFood(item._id, item.name)}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                      </svg>
-                      Delete
-                    </button>
+                  <h3>{typeof item.isVeg === 'boolean' && <i className={item.isVeg ? 'veg' : 'nonveg'} role="img" aria-label={item.isVeg ? 'Veg' : 'Non-veg'} />}{item.name}</h3>
+                  <p className="item-description">{item.description}</p>
+                  <div className="item-facts"><b>₹{item.price}</b>{item.stock !== null && item.stock !== undefined && <span className={item.stock <= 5 ? 'low' : ''}>{item.stock} left</span>}</div>
+                  <select className={`item-status ${status}`} aria-label={`Status of ${item.name}`} value={status} onChange={(e) => updateStatus(item._id, e.target.value)}>
+                    {STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                  <div className="item-buttons">
+                    <button type="button" className="edit-btn" onClick={() => openEdit(item)}>Edit</button>
+                    <button type="button" className="delete-btn" aria-label={`Delete ${item.name}`} onClick={() => deleteFood(item._id, item.name)}>Delete</button>
                   </div>
                 </div>
-              </div>
-            );
+              </article>
+            )
           })}
         </div>
       )}
@@ -358,7 +207,7 @@ const List = ({ url, search = '' }) => {
       <dialog ref={editDialog} className="edit-dialog" onClose={() => setEditing(null)}>
         {editing && (
           <form onSubmit={saveEdit}>
-            <h2>Edit dish</h2>
+            <div className="edit-head"><h2>Edit dish</h2><button type="button" className="erp-close" aria-label="Close" onClick={() => editDialog.current.close()}>✕</button></div>
             <label>Name
               <input value={editing.name} required onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             </label>
@@ -366,7 +215,7 @@ const List = ({ url, search = '' }) => {
               <textarea rows="3" value={editing.description} required onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
             </label>
             <div className="edit-photo">
-              <img src={editing.image} alt="" />
+              <img src={smallPhoto(editing.image, 200)} alt="" />
               <label>Change photo (up to 4 MB)
                 <input type="file" accept="image/*" onChange={choosePhoto} />
               </label>

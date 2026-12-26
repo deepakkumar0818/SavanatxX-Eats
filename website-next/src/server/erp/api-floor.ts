@@ -34,6 +34,15 @@ floorRoutes.get('/kitchen', ...route('kitchen.view', none, async ({ staff }) => 
   calls: await many(`select id, table_number, reason, created_at from coterie.waiter_calls where status = 'open' and branch_id = $1 order by created_at`, [staff.branchId]),
   stations: await many('select id, name from coterie.kitchen_stations where is_active and branch_id = $1 order by sort, name', [staff.branchId]),
 })))
+/** What left the kitchen today, newest first. */
+floorRoutes.get('/kitchen/completed', ...route('kitchen.view', none, async ({ staff }) => ({
+  tickets: await many(
+    `select o.id, o.kot_number, o.table_number, o.waiter_name, o.created_at, o.served_at, b.order_number, b.order_type, b.channel,
+            jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'quantity', i.quantity, 'options', i.options, 'note', i.note) order by i.created_at, i.id) as items
+       from coterie.dine_orders o join coterie.dine_bills b on b.id = o.bill_id join coterie.order_items i on i.ticket_id = o.id and i.status = 'Served'
+      where o.branch_id = $1 and o.status = 'Served' and (o.served_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date
+      group by o.id, b.id order by o.served_at desc limit 60`, [staff.branchId]),
+})))
 floorRoutes.post('/calls/done', ...route(['tables.service', 'kitchen.update'], z.object({ id }), async ({ input }) => {
   await query(`update coterie.waiter_calls set status = 'done' where id = $1`, [input.id])
 }))
@@ -59,6 +68,12 @@ floorRoutes.get('/floor', ...route('tables.view', none, async ({ staff }) => ({
   waiters: await many(`select id, name from coterie.employees where department = 'Service' and status = 'active' and branch_id = $1 order by name`, [staff.branchId]),
   me: staff.id,
 })))
+/** The table behind a scanned QR code. */
+floorRoutes.get('/floor/scan', ...route('tables.view', z.object({ token: need(200) }), async ({ input, staff }) => {
+  const table = await one('select id, table_number, is_active from coterie.dining_tables where qr_token = $1 and branch_id = $2', [input.token, staff.branchId])
+  if (!table) throw new UserError('This QR code belongs to no table of this branch. It may be an old print.')
+  return { table }
+}))
 floorRoutes.post('/floor/status', ...route('tables.service', z.object({ tableId: id, status: z.enum(['available', 'reserved', 'cleaning', 'maintenance']) }), async ({ input, staff }) => {
   const table = await one('select * from coterie.dining_tables where id = $1 for update', [input.tableId])
   if (!table) throw new UserError('Table not found')
@@ -111,6 +126,11 @@ floorRoutes.get('/reservations', ...route('reservations.view', paging.extend({ f
       and ($3 = '' or k.status = $3) and ($4::date is null or (coalesce(k.starts_at, k.date) at time zone 'Asia/Kolkata')::date >= $4)
       and ($5::date is null or (coalesce(k.starts_at, k.date) at time zone 'Asia/Kolkata')::date <= $5) and ($6 = '' or k.id = $6)`,
   [staff.branchId, like(input.q), input.status, input.from, input.to, input.id], input.page, 'starts_at, id')))
+/** How many bookings there are in each state, and today. */
+floorRoutes.get('/reservations/counts', ...route('reservations.view', none, ({ staff }) => one(
+  `select count(*) as total, count(*) filter (where status = 'Pending') as pending, count(*) filter (where status = 'Confirmed') as confirmed, count(*) filter (where status = 'Completed') as completed,
+          count(*) filter (where status = 'Cancelled') as cancelled, count(*) filter (where (coalesce(starts_at, date) at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date) as today
+     from coterie.bookings where branch_id = $1`, [staff.branchId])))
 /** Number of guests per day, for the calendar. */
 floorRoutes.get('/reservations/month', ...route('reservations.view', z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) }), async ({ input, staff }) => ({
   days: await many(

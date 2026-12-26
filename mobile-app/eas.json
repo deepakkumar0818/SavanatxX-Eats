@@ -1,0 +1,24 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "base": { "node": "22.15.1", "env": { "EXPO_PUBLIC_API_URL": "https://the-coterie-house.vercel.app" } },
+    "development": {
+      "extends": "base", "developmentClient": true, "distribution": "internal", "environment": "development",
+      "env": { "ALLOW_HTTP": "yes" }, "android": { "buildType": "apk" }
+    },
+    "debug-apk": {
+      "extends": "base", "distribution": "internal", "environment": "preview", "env": { "ALLOW_HTTP": "yes" },
+      "android": { "gradleCommand": ":app:assembleDebug", "buildType": "apk" }
+    },
+    "production-apk": {
+      "extends": "base", "distribution": "internal", "environment": "production", "autoIncrement": true, "android": { "buildType": "apk" }
+    },
+    "production": {
+      "extends": "base", "distribution": "store", "environment": "production", "autoIncrement": true, "android": { "buildType": "app-bundle" }
+    },
+    "ios-simulator": {
+      "extends": "base", "distribution": "internal", "environment": "preview", "ios": { "simulator": true }
+    }
+  },
+  "submit": { "production": { "android": { "track": "internal" } } }
+}
